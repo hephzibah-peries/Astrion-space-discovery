@@ -10,13 +10,21 @@ import {
 } from 'react-native';
 import { ApodItem } from '../types/apod.types';
 import { colors } from '../../../theme/colors';
+import { FavouriteButton } from '../../favourites/components/FavouriteButton';
 
 interface ApodCardProps {
   item: ApodItem;
   onViewDetails: (itemId: string) => void;
+  isFavourite?: boolean;
+  onToggleFavourite?: (item: ApodItem) => void;
 }
 
-export const ApodCard: React.FC<ApodCardProps> = ({ item, onViewDetails }) => {
+export const ApodCard: React.FC<ApodCardProps> = ({
+  item,
+  onViewDetails,
+  isFavourite = false,
+  onToggleFavourite,
+}) => {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
@@ -118,16 +126,26 @@ export const ApodCard: React.FC<ApodCardProps> = ({ item, onViewDetails }) => {
           {item.explanation}
         </Text>
 
-        {/* Action Button: Details Navigation */}
-        <TouchableOpacity
-          style={styles.detailsButton}
-          onPress={() => onViewDetails(item.date)}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.detailsButtonText}>
-            Inspect Full Scientific Telemetry  →
-          </Text>
-        </TouchableOpacity>
+        {/* Action Row: Details Navigation & Favourite Toggle */}
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={styles.detailsButton}
+            onPress={() => onViewDetails(item.date)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.detailsButtonText}>
+              Inspect Telemetry  →
+            </Text>
+          </TouchableOpacity>
+
+          {onToggleFavourite && (
+            <FavouriteButton
+              compact
+              isFavourite={isFavourite}
+              onPress={() => onToggleFavourite(item)}
+            />
+          )}
+        </View>
       </View>
     </View>
   );
@@ -290,10 +308,18 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 18,
   },
-  detailsButton: {
+  actionsRow: {
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.06)',
     paddingTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  detailsButton: {
+    flex: 1,
+    paddingVertical: 8,
     alignItems: 'flex-start',
   },
   detailsButtonText: {

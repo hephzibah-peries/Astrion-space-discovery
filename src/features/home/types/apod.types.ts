@@ -50,6 +50,9 @@ export interface ApodState {
   data: ApodItem | null;
   isLoading: boolean;
   error: string | null;
+  isFromCache?: boolean;
+  cachedAt?: number | null;
+  statusNotice?: string | null;
 }
 
 export interface ApodApiError {

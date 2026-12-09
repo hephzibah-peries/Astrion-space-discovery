@@ -5,15 +5,18 @@ import { User } from '../../auth/types/auth.types';
 
 interface HomeHeaderProps {
   user: User | null;
+  isOffline?: boolean;
 }
 
-export const HomeHeader: React.FC<HomeHeaderProps> = ({ user }) => {
+export const HomeHeader: React.FC<HomeHeaderProps> = ({ user, isOffline = false }) => {
   return (
     <View style={styles.header}>
       {/* Telemetry Status Banner */}
-      <View style={styles.statusRow}>
-        <View style={styles.liveDot} />
-        <Text style={styles.statusText}>✦ MISSION CONTROL ONLINE</Text>
+      <View style={[styles.statusRow, isOffline && styles.statusRowOffline]}>
+        <View style={[styles.liveDot, isOffline && styles.offlineDot]} />
+        <Text style={[styles.statusText, isOffline && styles.statusTextOffline]}>
+          {isOffline ? '✦ OFFLINE ARCHIVE MODE' : '✦ MISSION CONTROL ONLINE'}
+        </Text>
       </View>
 
       {/* Brand Title & Tagline */}
@@ -51,17 +54,27 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginBottom: 10,
   },
+  statusRowOffline: {
+    backgroundColor: colors.warningBg,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
   liveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: colors.success,
   },
+  offlineDot: {
+    backgroundColor: colors.warning,
+  },
   statusText: {
     color: colors.success,
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 1.2,
+  },
+  statusTextOffline: {
+    color: colors.warning,
   },
   brandTitle: {
     fontSize: 30,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet,
   ScrollView,
@@ -11,61 +11,124 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../features/auth/context/AuthContext';
 import { TabScreenProps } from '../navigation/navigation.types';
-import { ApodItem, ApodState } from '../features/home/types/apod.types';
+import { ApodState } from '../features/home/types/apod.types';
 import { nasaApi } from '../features/home/services/nasaApi';
 import { HomeHeader } from '../features/home/components/HomeHeader';
 import { ApodCard } from '../features/home/components/ApodCard';
 import { ApodLoadingState } from '../features/home/components/ApodLoadingState';
 import { ApodErrorState } from '../features/home/components/ApodErrorState';
 import { DiscoverSpaceSection } from '../features/home/components/DiscoverSpaceSection';
+import { useNetworkStatus } from '../features/offline/context/NetworkContext';
+import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
 
 export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => {
   const { user, logout } = useAuth();
+  const { isOffline, justReconnected, refreshNetworkStatus } = useNetworkStatus();
 
   const [state, setState] = useState<ApodState>({
     data: null,
     isLoading: true,
     error: null,
+    isFromCache: false,
+    cachedAt: null,
+    statusNotice: null,
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const activeControllerRef = useRef<AbortController | null>(null);
 
-  const loadApod = useCallback(async (forceRefresh = false) => {
-    try {
-      setState((prev) => ({
-        ...prev,
-        isLoading: !forceRefresh && prev.data === null,
-        error: null,
-      }));
+  const loadApod = useCallback(
+    async (forceRefresh = false, offlineOverride?: boolean) => {
+      activeControllerRef.current?.abort();
+      const controller = new AbortController();
+      activeControllerRef.current = controller;
 
-      const apod = await nasaApi.fetchTodayApod(forceRefresh);
+      const offlineNow = offlineOverride !== undefined ? offlineOverride : isOffline;
 
-      setState({
-        data: apod,
-        isLoading: false,
-        error: null,
-      });
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
+      try {
         setState((prev) => ({
-          data: prev.data, // preserve stale data if refresh fails
-          isLoading: false,
-          error: err.message || 'Unable to load Astronomy Picture of the Day.',
+          ...prev,
+          isLoading: !forceRefresh && prev.data === null,
+          error: null,
+          statusNotice: forceRefresh && offlineNow ? prev.statusNotice : null,
         }));
+
+        // Immediately hydrate persisted cache before network attempt when starting up
+        if (!forceRefresh) {
+          const restored = await nasaApi.restoreCachedApod();
+          if (restored && !controller.signal.aborted) {
+            setState((prev) => ({
+              ...prev,
+              data: prev.data || restored.item,
+              isLoading: false,
+              isFromCache: prev.data ? prev.isFromCache : true,
+              cachedAt: prev.cachedAt || restored.cachedAt,
+            }));
+          }
+        }
+
+        const result = await nasaApi.fetchTodayApodWithOfflineFallback({
+          forceRefresh,
+          isOffline: offlineNow,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        setState({
+          data: result.item,
+          isLoading: false,
+          error: null,
+          isFromCache: result.fromCache,
+          cachedAt: result.cachedAt,
+          statusNotice: result.staleReason || null,
+        });
+      } catch (err: any) {
+        if (err?.name !== 'AbortError' && !controller.signal.aborted) {
+          setState((prev) => ({
+            data: prev.data, // preserve valid cached data if refresh fails
+            isLoading: false,
+            error: prev.data
+              ? null
+              : err?.message || 'Unable to load Astronomy Picture of the Day.',
+            isFromCache: prev.isFromCache,
+            cachedAt: prev.cachedAt,
+            statusNotice: prev.data
+              ? err?.message || 'Refresh failed. Showing saved APOD telemetry.'
+              : null,
+          }));
+        }
       }
-    }
-  }, []);
+    },
+    [isOffline]
+  );
 
   useEffect(() => {
-    const controller = new AbortController();
     loadApod(false);
     return () => {
-      controller.abort();
+      activeControllerRef.current?.abort();
     };
   }, [loadApod]);
 
+  useEffect(() => {
+    if (justReconnected) {
+      loadApod(true, false);
+    }
+  }, [justReconnected, loadApod]);
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await loadApod(true);
+    const latestNetwork = await refreshNetworkStatus();
+    if (latestNetwork.isOffline) {
+      setState((prev) => ({
+        ...prev,
+        statusNotice: prev.data
+          ? 'Device is offline. Showing saved APOD telemetry until internet returns.'
+          : prev.statusNotice,
+      }));
+      setIsRefreshing(false);
+      return;
+    }
+    await loadApod(true, false);
     setIsRefreshing(false);
   };
 
@@ -104,13 +167,21 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
           />
         }
       >
-        {/* Header with User Info & Status */}
-        <HomeHeader user={user} />
+        {/* Header with User Info & Live/Offline Status */}
+        <HomeHeader user={user} isOffline={isOffline} />
+
+        {/* Connectivity & Offline Fallback Status Banner */}
+        <ConnectivityBanner
+          onRetry={() => loadApod(true)}
+          hasCachedData={Boolean(state.data)}
+          cachedAt={state.cachedAt}
+          statusNotice={state.statusNotice}
+        />
 
         {/* Astronomy Picture of the Day (Featured Section) */}
-        {state.isLoading && <ApodLoadingState />}
+        {state.isLoading && !state.data && <ApodLoadingState />}
 
-        {!state.isLoading && state.error && (
+        {!state.isLoading && state.error && !state.data && (
           <ApodErrorState
             message={state.error}
             onRetry={() => loadApod(true)}
@@ -118,9 +189,7 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
           />
         )}
 
-        {!state.isLoading && state.data && (
-          <ApodCard item={state.data} onViewDetails={handleViewDetails} />
-        )}
+        {state.data && <ApodCard item={state.data} onViewDetails={handleViewDetails} />}
 
         {/* Discover Space Section */}
         <DiscoverSpaceSection

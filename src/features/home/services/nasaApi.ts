@@ -1,4 +1,5 @@
 import { ApodItem, ApodApiError, NasaApodBasicRecord } from '../types/apod.types';
+import { ApodFetchResult } from '../../offline/types/offline.types';
 import { apodCache } from './apodCache';
 
 /**
@@ -219,7 +220,7 @@ export const nasaApi = {
       if (!Array.isArray(data)) {
         if (data && typeof data === 'object' && (data as any).title) {
           const item = sanitizeApodItem(data as any);
-          apodCache.setToday(item);
+          await apodCache.persistToday(item);
           return item;
         }
         throw new Error('Unexpected NASA API response format. Expected an array of APOD records.');
@@ -237,23 +238,112 @@ export const nasaApi = {
         }
       }
 
-      // Identify the latest record by date (descending)
+      // Identify the latest record by date (descending) and persist to @orbit/apod-cache
       const latestRecord = selectLatestApodRecord(data);
       const item = sanitizeApodItem(latestRecord);
-      apodCache.setToday(item);
+      await apodCache.persistToday(item);
       return item;
     } catch (error: any) {
-      if (error.name === 'AbortError') {
+      if (error?.name === 'AbortError') {
         throw error;
       }
       if (
-        error instanceof TypeError &&
-        (error.message?.includes('Network') || error.message?.includes('fetch failed'))
+        error instanceof TypeError ||
+        error?.message?.includes('Network') ||
+        error?.message?.includes('fetch failed')
       ) {
         throw new Error(
           'Network connection unavailable. Please check your internet connection and try again.'
         );
       }
+      throw error;
+    }
+  },
+
+  /**
+   * Restores previously saved APOD data from AsyncStorage (@orbit/apod-cache)
+   * without initiating any network request.
+   */
+  async restoreCachedApod(): Promise<ApodFetchResult | null> {
+    const payload = await apodCache.hydrateFromStorage();
+    const cached = apodCache.getStaleToday() || payload?.latest || null;
+    if (!cached) {
+      return null;
+    }
+
+    return {
+      item: cached,
+      fromCache: true,
+      cachedAt: apodCache.getLastFetchedTime() ?? payload?.cachedAt ?? null,
+    };
+  },
+
+  /**
+   * Offline-first APOD fetch:
+   * 1. Hydrates persisted cache from @orbit/apod-cache.
+   * 2. Returns cached data immediately when offline.
+   * 3. Falls back to valid cached data if a live network request fails mid-flight.
+   */
+  async fetchTodayApodWithOfflineFallback(options?: {
+    forceRefresh?: boolean;
+    isOffline?: boolean;
+    signal?: AbortSignal;
+  }): Promise<ApodFetchResult> {
+    const { forceRefresh = false, isOffline = false, signal } = options || {};
+    const persisted = await apodCache.hydrateFromStorage();
+    const cachedCandidate = apodCache.getStaleToday() || persisted?.latest || null;
+    const cachedTimestamp = apodCache.getLastFetchedTime() ?? persisted?.cachedAt ?? null;
+
+    if (isOffline) {
+      if (cachedCandidate) {
+        return {
+          item: cachedCandidate,
+          fromCache: true,
+          cachedAt: cachedTimestamp,
+          staleReason: 'Offline mode active. Showing saved APOD telemetry.',
+        };
+      }
+      throw new Error(
+        'No internet connection and no saved APOD telemetry found locally. Connect briefly to download today\'s discovery.'
+      );
+    }
+
+    if (!forceRefresh) {
+      const freshInMemory = apodCache.getToday();
+      if (freshInMemory) {
+        return {
+          item: freshInMemory,
+          fromCache: false,
+          cachedAt: apodCache.getLastFetchedTime(),
+        };
+      }
+    }
+
+    try {
+      const freshItem = await this.fetchTodayApod(true, signal);
+      return {
+        item: freshItem,
+        fromCache: false,
+        cachedAt: apodCache.getLastFetchedTime(),
+      };
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        throw error;
+      }
+
+      // Preserve valid cached APOD data rather than replacing it with an error state
+      const fallback = apodCache.getStaleToday() || cachedCandidate;
+      if (fallback) {
+        return {
+          item: fallback,
+          fromCache: true,
+          cachedAt: cachedTimestamp,
+          staleReason:
+            error?.message ||
+            'Unable to reach NASA servers. Showing previously saved APOD telemetry.',
+        };
+      }
+
       throw error;
     }
   },

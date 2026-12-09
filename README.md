@@ -104,6 +104,14 @@ npm test
 
 ---
 
+## 🧠 Offline Space Quiz (Feature 008)
+
+- **Local Question Bank:** 50 scientifically accurate questions stored locally in `quizQuestions.ts` across five categories (`Solar System`, `Planets`, `Space Exploration`, `Astronomy`, `General Space Science`) and three difficulty levels (`Easy`, `Medium`, `Hard`).
+- **Gameplay & Safeguards:** `useQuiz` (`quizReducer`) enforces single-submission locking, prevents accidental question skips or double scoring, reveals immediate feedback and explanations, and supports session restarts.
+- **Screens & Navigation:** `QuizHomeScreen` (in `TabNavigator`), `QuizGameplayScreen`, and `QuizResultsScreen` (in `MainNavigator`) operate 100% offline.
+
+---
+
 ## 📄 License
 
 Academic / Educational Assignment - Information Technology Degree.

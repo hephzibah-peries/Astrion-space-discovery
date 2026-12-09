@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,19 +9,35 @@ import {
   Linking,
 } from 'react-native';
 import { ApodItem } from '../types/apod.types';
+import { FALLBACK_IMAGE_URL } from '../services/nasaApi';
 import { colors } from '../../../theme/colors';
+import { FavouriteButton } from '../../favourites/components/FavouriteButton';
 
 interface ApodCardProps {
   item: ApodItem;
   onViewDetails: (itemId: string) => void;
+  isFavourite?: boolean;
+  onToggleFavourite?: (item: ApodItem) => void;
 }
 
-export const ApodCard: React.FC<ApodCardProps> = ({ item, onViewDetails }) => {
+export const ApodCard: React.FC<ApodCardProps> = ({
+  item,
+  onViewDetails,
+  isFavourite = false,
+  onToggleFavourite,
+}) => {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
   const isVideo = item.media_type === 'video';
-  const displayImageUri = isVideo ? item.thumbnail_url : item.url;
+  const displayImageUri = isVideo
+    ? item.thumbnail_url || item.hdurl || (item.url !== FALLBACK_IMAGE_URL ? item.url : undefined)
+    : item.url;
+
+  useEffect(() => {
+    setImageError(false);
+    setImageLoading(Boolean(displayImageUri));
+  }, [displayImageUri]);
 
   const handleOpenVideo = async () => {
     try {
@@ -93,14 +109,23 @@ export const ApodCard: React.FC<ApodCardProps> = ({ item, onViewDetails }) => {
           </View>
         )}
 
-        {/* Date & Type Badges */}
+        {/* Date, Type & Favourite Star Button */}
         <View style={styles.badgeRow}>
           <View style={styles.typeBadge}>
-            <Text style={styles.typeBadgeText}>
+            <Text style={styles.typeBadgeText} numberOfLines={1}>
               {isVideo ? '🎬 VIDEO BROADCAST' : '🔭 FEATURED APOD'}
             </Text>
           </View>
-          <Text style={styles.dateBadge}>{item.date}</Text>
+          <View style={styles.badgeRightGroup}>
+            <Text style={styles.dateBadge}>{item.date}</Text>
+            {onToggleFavourite && (
+              <FavouriteButton
+                iconOnly
+                isFavourite={isFavourite}
+                onPress={() => onToggleFavourite(item)}
+              />
+            )}
+          </View>
         </View>
       </View>
 
@@ -118,16 +143,26 @@ export const ApodCard: React.FC<ApodCardProps> = ({ item, onViewDetails }) => {
           {item.explanation}
         </Text>
 
-        {/* Action Button: Details Navigation */}
-        <TouchableOpacity
-          style={styles.detailsButton}
-          onPress={() => onViewDetails(item.date)}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.detailsButtonText}>
-            Inspect Full Scientific Telemetry  →
-          </Text>
-        </TouchableOpacity>
+        {/* Action Row: Details Navigation & Favourite Toggle */}
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={styles.detailsButton}
+            onPress={() => onViewDetails(item.date)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.detailsButtonText}>
+              Inspect Telemetry  →
+            </Text>
+          </TouchableOpacity>
+
+          {onToggleFavourite && (
+            <FavouriteButton
+              compact
+              isFavourite={isFavourite}
+              onPress={() => onToggleFavourite(item)}
+            />
+          )}
+        </View>
       </View>
     </View>
   );
@@ -182,7 +217,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   videoFallbackContainer: {
-    padding: 28,
+    paddingTop: 72,
+    paddingHorizontal: 28,
+    paddingBottom: 28,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#0D111D',
@@ -236,14 +273,22 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     position: 'absolute',
-    top: 14,
+    top: 12,
     left: 14,
     right: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
+  },
+  badgeRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
   },
   typeBadge: {
+    flexShrink: 1,
     backgroundColor: 'rgba(11, 14, 23, 0.85)',
     paddingVertical: 4,
     paddingHorizontal: 10,
@@ -290,10 +335,18 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 18,
   },
-  detailsButton: {
+  actionsRow: {
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.06)',
     paddingTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  detailsButton: {
+    flex: 1,
+    paddingVertical: 8,
     alignItems: 'flex-start',
   },
   detailsButtonText: {

@@ -17,6 +17,8 @@ import { apodCache } from '../features/home/services/apodCache';
 import { ApodItem } from '../features/home/types/apod.types';
 import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
+import { useFavourites } from '../features/favourites/context/FavouritesContext';
+import { FavouriteButton } from '../features/favourites/components/FavouriteButton';
 
 // Legacy mock catalog for backward compatibility with Feature 003 sample IDs
 const LEGACY_CATALOG: Record<
@@ -56,16 +58,25 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
 }) => {
   const { itemId } = route.params;
   const { isOffline } = useNetworkStatus();
+  const { isFavourite, toggleFavourite, getFavouriteById } = useFavourites();
   const [imageLoading, setImageLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
   const [resolvedApod, setResolvedApod] = useState<ApodItem | undefined>(() =>
     apodCache.get(itemId)
   );
+
+  const savedFavourite = getFavouriteById(itemId);
 
   useEffect(() => {
     let active = true;
     const inMemory = apodCache.get(itemId);
     if (inMemory) {
       setResolvedApod(inMemory);
+      return;
+    }
+
+    if (savedFavourite) {
+      setResolvedApod(savedFavourite);
       return;
     }
 
@@ -85,14 +96,15 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
     return () => {
       active = false;
     };
-  }, [itemId]);
+  }, [itemId, savedFavourite]);
 
-  const cachedApod = resolvedApod;
+  const cachedApod = resolvedApod || savedFavourite;
   const legacyContent = LEGACY_CATALOG[itemId];
 
   const isRealApod = !!cachedApod;
   const isVideo = cachedApod?.media_type === 'video';
   const displayImageUri = isVideo ? cachedApod?.thumbnail_url : cachedApod?.hdurl || cachedApod?.url;
+  const isSaved = cachedApod ? isFavourite(cachedApod.date) : false;
 
   const handleOpenExternal = async () => {
     if (!cachedApod) return;
@@ -119,7 +131,7 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <ConnectivityBanner hasCachedData={isRealApod} />
 
-        {/* Top Back Navigation Bar */}
+        {/* Top Back Navigation Bar & Favourite Action */}
         <View style={styles.topBar}>
           <TouchableOpacity
             style={styles.backButton}
@@ -127,8 +139,16 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
             activeOpacity={0.7}
           >
             <Text style={styles.backButtonIcon}>←</Text>
-            <Text style={styles.backButtonText}>Back to Discoveries</Text>
+            <Text style={styles.backButtonText}>Back</Text>
           </TouchableOpacity>
+
+          {cachedApod && (
+            <FavouriteButton
+              compact
+              isFavourite={isSaved}
+              onPress={() => toggleFavourite(cachedApod)}
+            />
+          )}
         </View>
 
         {/* Telemetry ID Badge */}
@@ -155,13 +175,26 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
         {/* Visual Media Presentation (When APOD has image or video) */}
         {isRealApod && displayImageUri && (
           <View style={styles.mediaContainer}>
-            <Image
-              source={{ uri: displayImageUri }}
-              style={styles.mediaImage}
-              resizeMode="cover"
-              onLoadEnd={() => setImageLoading(false)}
-            />
-            {imageLoading && (
+            {!imageError ? (
+              <Image
+                source={{ uri: displayImageUri }}
+                style={styles.mediaImage}
+                resizeMode="cover"
+                onLoadEnd={() => setImageLoading(false)}
+                onError={() => {
+                  setImageLoading(false);
+                  setImageError(true);
+                }}
+              />
+            ) : (
+              <View style={styles.mediaFallback}>
+                <Text style={styles.mediaFallbackEmoji}>🪐</Text>
+                <Text style={styles.mediaFallbackText}>
+                  {isOffline ? 'Image preview unavailable offline' : 'Unable to load image'}
+                </Text>
+              </View>
+            )}
+            {imageLoading && !imageError && (
               <View style={styles.mediaLoader}>
                 <ActivityIndicator size="small" color={colors.primary} />
               </View>
@@ -256,6 +289,9 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
   },
   topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 16,
   },
   backButton: {
@@ -341,6 +377,21 @@ const styles = StyleSheet.create({
   mediaImage: {
     width: '100%',
     height: '100%',
+  },
+  mediaFallback: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+  },
+  mediaFallbackEmoji: {
+    fontSize: 40,
+    marginBottom: 6,
+  },
+  mediaFallbackText: {
+    fontSize: 12,
+    color: colors.textMuted,
   },
   mediaLoader: {
     ...StyleSheet.absoluteFill,

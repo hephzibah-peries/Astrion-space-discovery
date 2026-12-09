@@ -20,10 +20,12 @@ import { ApodErrorState } from '../features/home/components/ApodErrorState';
 import { DiscoverSpaceSection } from '../features/home/components/DiscoverSpaceSection';
 import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
+import { useFavourites } from '../features/favourites/context/FavouritesContext';
 
 export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => {
   const { user, logout } = useAuth();
   const { isOffline, justReconnected, refreshNetworkStatus } = useNetworkStatus();
+  const { isFavourite, toggleFavourite } = useFavourites();
 
   const [state, setState] = useState<ApodState>({
     data: null,
@@ -189,7 +191,14 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
           />
         )}
 
-        {state.data && <ApodCard item={state.data} onViewDetails={handleViewDetails} />}
+        {state.data && (
+          <ApodCard
+            item={state.data}
+            onViewDetails={handleViewDetails}
+            isFavourite={isFavourite(state.data.date)}
+            onToggleFavourite={toggleFavourite}
+          />
+        )}
 
         {/* Discover Space Section */}
         <DiscoverSpaceSection

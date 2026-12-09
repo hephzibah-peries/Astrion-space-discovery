@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { TabParamList } from './navigation.types';
 import { HomeScreen } from '../screens/HomeScreen';
+import { SolarSystemScreen } from '../screens/SolarSystemScreen';
 import { FavouritesScreen } from '../screens/FavouritesScreen';
 import { colors } from '../theme/colors';
 
@@ -30,6 +31,20 @@ export const TabNavigator: React.FC = () => {
             <Ionicons
               name={focused ? 'planet' : 'planet-outline'}
               size={size + 1}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="SolarSystem"
+        component={SolarSystemScreen}
+        options={{
+          tabBarLabel: 'Solar System',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'globe' : 'globe-outline'}
+              size={size}
               color={color}
             />
           ),

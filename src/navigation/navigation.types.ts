@@ -1,6 +1,11 @@
 import type { NavigatorScreenParams, CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type {
+  QuizCategoryFilter,
+  QuizDifficultyFilter,
+  QuizResultSummary,
+} from '../features/quiz/types/quiz.types';
 
 /**
  * Authentication Stack: for unauthenticated explorers.
@@ -16,6 +21,7 @@ export type AuthStackParamList = {
 export type TabParamList = {
   Home: undefined;
   SolarSystem: undefined;
+  Quiz: undefined;
   Favourites: undefined;
 };
 
@@ -26,6 +32,14 @@ export type MainStackParamList = {
   MainTabs: NavigatorScreenParams<TabParamList> | undefined;
   Details: { itemId: string };
   PlanetDetail: { planetId: string };
+  QuizGameplay: {
+    category: QuizCategoryFilter;
+    difficulty: QuizDifficultyFilter;
+    sessionId?: number;
+  };
+  QuizResults: {
+    result: QuizResultSummary;
+  };
 };
 
 /**

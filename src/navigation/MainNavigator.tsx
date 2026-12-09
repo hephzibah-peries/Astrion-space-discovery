@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MainStackParamList } from './navigation.types';
 import { TabNavigator } from './TabNavigator';
 import { DetailsScreen } from '../screens/DetailsScreen';
+import { PlanetDetailScreen } from '../screens/PlanetDetailScreen';
 import { colors } from '../theme/colors';
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
@@ -21,6 +22,13 @@ export const MainNavigator: React.FC = () => {
       <Stack.Screen
         name="Details"
         component={DetailsScreen}
+        options={{
+          animation: 'slide_from_right',
+        }}
+      />
+      <Stack.Screen
+        name="PlanetDetail"
+        component={PlanetDetailScreen}
         options={{
           animation: 'slide_from_right',
         }}

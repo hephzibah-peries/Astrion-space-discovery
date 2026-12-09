@@ -96,6 +96,14 @@ npm test
 
 ---
 
+## 🪐 Interactive Solar System Explorer (Feature 007)
+
+- **Offline Planetary Atlas:** Local TypeScript dataset covering the Sun and all eight planets (`Mercury` through `Neptune`) with NASA-aligned orbital, physical, atmospheric, and moon telemetry (no network required).
+- **Interactive Overview & Scale Transparency:** `SolarSystemScreen` provides an interactive orbital strip, highlighted planet preview, Earth comparison, full directory, and an explicit illustrative non-to-scale notice.
+- **Planet Details & Paging:** `PlanetDetailScreen` displays comprehensive planetary metrics, moon-count change disclaimers, a dedicated **Did You Know?** section, and boundary-safe Previous/Next navigation.
+
+---
+
 ## 📄 License
 
 Academic / Educational Assignment - Information Technology Degree.

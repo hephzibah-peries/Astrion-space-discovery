@@ -15,6 +15,7 @@ export type AuthStackParamList = {
  */
 export type TabParamList = {
   Home: undefined;
+  SolarSystem: undefined;
   Favourites: undefined;
 };
 
@@ -24,6 +25,7 @@ export type TabParamList = {
 export type MainStackParamList = {
   MainTabs: NavigatorScreenParams<TabParamList> | undefined;
   Details: { itemId: string };
+  PlanetDetail: { planetId: string };
 };
 
 /**

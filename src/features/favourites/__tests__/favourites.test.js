@@ -267,6 +267,35 @@ describe('Favourites Feature (@orbit/favourites)', () => {
     assert.strictEqual(recovered[0].date, apodOne.date);
   });
 
+  it('saves and removes video APOD entries without thumbnail_url using @orbit/favourites', async () => {
+    const videoApod = {
+      date: '2026-12-09',
+      title: 'Gaia Discovers Thousands of Potential Exoplanets',
+      explanation: 'Video depicting 963 twinkling lights across the Milky Way.',
+      media_type: 'video',
+      url: 'https://assets.science.nasa.gov/dynamicimage/gaia_4k.jpg',
+      hdurl: 'https://assets.science.nasa.gov/dynamicimage/gaia_4k.jpg',
+      permalink: 'https://science.nasa.gov/image-article/apod-2026-december-9-gaia/',
+    };
+
+    const manager = createFavouritesManager(storage);
+    await manager.hydrate();
+
+    const saved = await manager.addFavourite(videoApod);
+    assert.strictEqual(saved, true);
+    assert.strictEqual(manager.isFavourite('2026-12-09'), true);
+
+    const restoredManager = createFavouritesManager(storage);
+    const restored = await restoredManager.hydrate();
+    assert.strictEqual(restored.length, 1);
+    assert.strictEqual(restored[0].media_type, 'video');
+    assert.strictEqual(restored[0].title, videoApod.title);
+
+    const removed = await restoredManager.removeFavourite('2026-12-09');
+    assert.strictEqual(removed, true);
+    assert.strictEqual(restoredManager.isFavourite('2026-12-09'), false);
+  });
+
   it('keeps rapid add/remove sequences synchronized with persistent storage', async () => {
     const manager = createFavouritesManager(storage);
     await manager.hydrate();

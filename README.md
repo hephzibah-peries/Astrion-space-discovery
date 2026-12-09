@@ -12,7 +12,8 @@ ASTRION is an educational mobile application built with React Native and Expo, c
 - **Runtime:** [React Native](https://reactnative.dev/) (0.88)
 - **Language:** [TypeScript](https://www.typescriptlang.org/) (Strict Mode)
 - **Package Manager:** `npm`
-- **Navigation (Planned):** React Navigation
+- **Navigation:** React Navigation (Auth Stack, Main Stack, Bottom Tabs)
+- **Offline-First Storage & Connectivity:** AsyncStorage (`@orbit/apod-cache`), `@react-native-community/netinfo`
 - **Target Platform:** Android (tested on physical mobile via Expo Go) & iOS
 
 ---
@@ -70,6 +71,20 @@ To verify TypeScript types without emitting build artifacts:
 ```bash
 npx tsc --noEmit
 ```
+
+To run the unit test suite:
+
+```bash
+npm test
+```
+
+---
+
+## 🛰️ Offline-First Architecture (Feature 005)
+
+- **Connectivity Monitoring:** `NetworkProvider` (`@react-native-community/netinfo`) tracks live online/offline transitions and renders a status banner across screens.
+- **Persistent APOD Cache:** Successfully fetched NASA APOD telemetry and recent catalog records are persisted in AsyncStorage under `@orbit/apod-cache`.
+- **Safe Fallback:** Failed or offline refreshes never overwrite valid cached APOD entries, allowing seamless viewing of previously fetched discoveries without internet access.
 
 ---
 

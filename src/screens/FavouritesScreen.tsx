@@ -3,11 +3,14 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { TabScreenProps } from '../navigation/navigation.types';
+import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
 
 export const FavouritesScreen: React.FC<TabScreenProps<'Favourites'>> = () => {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.container}>
+        <ConnectivityBanner />
+
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.badgeText}>✦ ARCHIVE REPOSITORY</Text>

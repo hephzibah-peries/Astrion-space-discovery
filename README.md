@@ -88,6 +88,14 @@ npm test
 
 ---
 
+## ⭐ Cosmic Favourites (Feature 006)
+
+- **State Management:** `FavouritesProvider` and `useFavourites` manage saved APOD items with immediate UI updates and serialized AsyncStorage writes.
+- **Persistent Archive:** Saved discoveries are stored under `@orbit/favourites`, deduplicated by APOD `date`, and restored automatically on app startup even offline.
+- **Cross-Screen Integration:** Users can toggle favourites on `HomeScreen` and `DetailsScreen`, and browse or inspect saved items offline via the `Favourites` tab.
+
+---
+
 ## 📄 License
 
 Academic / Educational Assignment - Information Technology Degree.

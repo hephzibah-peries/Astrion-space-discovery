@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TabParamList } from './navigation.types';
 import { HomeScreen } from '../screens/HomeScreen';
 import { SolarSystemScreen } from '../screens/SolarSystemScreen';
+import { QuizHomeScreen } from '../screens/QuizHomeScreen';
 import { FavouritesScreen } from '../screens/FavouritesScreen';
 import { colors } from '../theme/colors';
 
@@ -44,6 +45,20 @@ export const TabNavigator: React.FC = () => {
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? 'globe' : 'globe-outline'}
+              size={size}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Quiz"
+        component={QuizHomeScreen}
+        options={{
+          tabBarLabel: 'Quiz',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'school' : 'school-outline'}
               size={size}
               color={color}
             />

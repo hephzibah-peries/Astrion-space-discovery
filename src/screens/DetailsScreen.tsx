@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,11 +8,15 @@ import {
   Image,
   ActivityIndicator,
   Linking,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { apodCache } from '../features/home/services/apodCache';
+import { ApodItem } from '../features/home/types/apod.types';
+import { useNetworkStatus } from '../features/offline/context/NetworkContext';
+import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
 
 // Legacy mock catalog for backward compatibility with Feature 003 sample IDs
 const LEGACY_CATALOG: Record<
@@ -51,10 +55,39 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
   navigation,
 }) => {
   const { itemId } = route.params;
+  const { isOffline } = useNetworkStatus();
   const [imageLoading, setImageLoading] = useState(true);
+  const [resolvedApod, setResolvedApod] = useState<ApodItem | undefined>(() =>
+    apodCache.get(itemId)
+  );
 
-  // Check if item is available in APOD cache (from Home screen)
-  const cachedApod = apodCache.get(itemId);
+  useEffect(() => {
+    let active = true;
+    const inMemory = apodCache.get(itemId);
+    if (inMemory) {
+      setResolvedApod(inMemory);
+      return;
+    }
+
+    apodCache
+      .hydrateFromStorage()
+      .then(() => {
+        if (!active) return;
+        const hydrated = apodCache.get(itemId);
+        if (hydrated) {
+          setResolvedApod(hydrated);
+        }
+      })
+      .catch(() => {
+        // Non-fatal fallback
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [itemId]);
+
+  const cachedApod = resolvedApod;
   const legacyContent = LEGACY_CATALOG[itemId];
 
   const isRealApod = !!cachedApod;
@@ -63,6 +96,13 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
 
   const handleOpenExternal = async () => {
     if (!cachedApod) return;
+    if (isOffline) {
+      Alert.alert(
+        'Offline Mode',
+        'An internet connection is required to open external NASA articles in your browser.'
+      );
+      return;
+    }
     try {
       const urlToOpen = cachedApod.permalink || cachedApod.hdurl || cachedApod.url;
       const canOpen = await Linking.canOpenURL(urlToOpen);
@@ -77,6 +117,8 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <ConnectivityBanner hasCachedData={isRealApod} />
+
         {/* Top Back Navigation Bar */}
         <View style={styles.topBar}>
           <TouchableOpacity

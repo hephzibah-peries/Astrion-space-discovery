@@ -32,6 +32,8 @@ export type MainStackParamList = {
   MainTabs: NavigatorScreenParams<TabParamList> | undefined;
   Details: { itemId: string };
   PlanetDetail: { planetId: string };
+  MissionsExplorer: undefined;
+  MissionDetail: { missionId: string };
   QuizGameplay: {
     category: QuizCategoryFilter;
     difficulty: QuizDifficultyFilter;

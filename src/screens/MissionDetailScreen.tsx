@@ -16,6 +16,9 @@ import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
 import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { getMissionById } from '../features/missions/utils/missionsUtils';
+import { FavouriteButton } from '../features/favourites/components/FavouriteButton';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { toggleMissionFavouriteThunk } from '../store/slices/missionsSlice';
 
 export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>> = ({
   route,
@@ -23,9 +26,12 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
 }) => {
   const { missionId } = route.params;
   const { isOffline } = useNetworkStatus();
+  const dispatch = useAppDispatch();
+  const favouriteIds = useAppSelector((state) => state.missions.favouriteIds);
   const [imageError, setImageError] = useState(false);
 
   const mission = useMemo(() => getMissionById(missionId), [missionId]);
+  const isFavourite = mission ? favouriteIds.includes(mission.id) : false;
 
   useEffect(() => {
     setImageError(false);
@@ -94,9 +100,11 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
             <Text style={styles.backButtonText}>Space Missions</Text>
           </TouchableOpacity>
 
-          <View style={styles.statusPill}>
-            <Text style={styles.statusPillText}>{mission.status.toUpperCase()}</Text>
-          </View>
+          <FavouriteButton
+            compact
+            isFavourite={isFavourite}
+            onPress={() => dispatch(toggleMissionFavouriteThunk(mission.id))}
+          />
         </View>
 
         {/* Media Presentation */}

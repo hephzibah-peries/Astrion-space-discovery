@@ -7,13 +7,15 @@ import { NetworkProvider } from './src/features/offline/context/NetworkContext';
 import { store } from './src/store/store';
 import { hydrateApodCacheThunk } from './src/store/slices/apodSlice';
 import { hydrateFavouritesThunk } from './src/store/slices/favouritesSlice';
+import { hydrateMissionFavouritesThunk } from './src/store/slices/missionsSlice';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 export default function App() {
   useEffect(() => {
-    // Warm up persistent APOD and Favourites state into Redux for offline-first startup
+    // Warm up persistent APOD, Favourites, and Mission Favourites into Redux
     store.dispatch(hydrateApodCacheThunk());
     store.dispatch(hydrateFavouritesThunk());
+    store.dispatch(hydrateMissionFavouritesThunk());
   }, []);
 
   return (

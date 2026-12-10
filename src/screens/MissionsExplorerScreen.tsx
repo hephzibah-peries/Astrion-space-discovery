@@ -26,6 +26,8 @@ import {
   getFeaturedMission,
 } from '../features/missions/utils/missionsUtils';
 import { MissionCard } from '../features/missions/components/MissionCard';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { toggleMissionFavouriteThunk } from '../store/slices/missionsSlice';
 
 const CATEGORY_OPTIONS: MissionCategoryFilter[] = ['All Categories', ...MISSION_CATEGORIES];
 const STATUS_OPTIONS: MissionStatusFilter[] = ['All Statuses', ...MISSION_STATUSES];
@@ -33,29 +35,32 @@ const STATUS_OPTIONS: MissionStatusFilter[] = ['All Statuses', ...MISSION_STATUS
 export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExplorer'>> = ({
   navigation,
 }) => {
+  const dispatch = useAppDispatch();
+  const favouriteIds = useAppSelector((state) => state.missions.favouriteIds);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] =
     useState<MissionCategoryFilter>('All Categories');
   const [selectedStatus, setSelectedStatus] =
     useState<MissionStatusFilter>('All Statuses');
+  const [savedOnly, setSavedOnly] = useState(false);
 
   const allMissions = useMemo(() => getAllMissions(), []);
   const featuredMission = useMemo(() => getFeaturedMission(allMissions), [allMissions]);
 
-  const filteredMissions = useMemo(
-    () =>
-      filterMissions(
-        {
-          searchQuery,
-          category: selectedCategory,
-          status: selectedStatus,
-        },
-        allMissions
-      ),
-    [allMissions, searchQuery, selectedCategory, selectedStatus]
-  );
+  const filteredMissions = useMemo(() => {
+    const base = filterMissions(
+      {
+        searchQuery,
+        category: selectedCategory,
+        status: selectedStatus,
+      },
+      allMissions
+    );
+    return savedOnly ? base.filter((m) => favouriteIds.includes(m.id)) : base;
+  }, [allMissions, favouriteIds, savedOnly, searchQuery, selectedCategory, selectedStatus]);
 
   const hasActiveFilters =
+    savedOnly ||
     searchQuery.trim().length > 0 ||
     selectedCategory !== 'All Categories' ||
     selectedStatus !== 'All Statuses';
@@ -64,10 +69,15 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
     navigation.navigate('MissionDetail', { missionId });
   };
 
+  const handleToggleFavourite = (missionId: string) => {
+    dispatch(toggleMissionFavouriteThunk(missionId));
+  };
+
   const handleResetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('All Categories');
     setSelectedStatus('All Statuses');
+    setSavedOnly(false);
   };
 
   const renderHeader = () => (
@@ -153,12 +163,24 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
       </ScrollView>
 
       {/* Status Filter Chips */}
-      <Text style={styles.filterLabel}>MISSION STATUS</Text>
+      <Text style={styles.filterLabel}>MISSION STATUS & SAVED</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chipsRow}
       >
+        <TouchableOpacity
+          style={[styles.chip, savedOnly && styles.chipActive]}
+          onPress={() => setSavedOnly((prev) => !prev)}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel={`Toggle saved missions filter (${favouriteIds.length} saved)`}
+          accessibilityState={{ selected: savedOnly }}
+        >
+          <Text style={[styles.chipText, savedOnly && styles.chipTextActive]}>
+            ★ Saved ({favouriteIds.length})
+          </Text>
+        </TouchableOpacity>
         {STATUS_OPTIONS.map((status) => {
           const active = selectedStatus === status;
           return (
@@ -184,7 +206,9 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
           <MissionCard
             mission={featuredMission}
             isFeatured
+            isFavourite={favouriteIds.includes(featuredMission.id)}
             onPress={handleOpenMission}
+            onToggleFavourite={handleToggleFavourite}
           />
         </View>
       )}
@@ -224,7 +248,12 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
         renderItem={({ item }) => (
-          <MissionCard mission={item} onPress={handleOpenMission} />
+          <MissionCard
+            mission={item}
+            isFavourite={favouriteIds.includes(item.id)}
+            onPress={handleOpenMission}
+            onToggleFavourite={handleToggleFavourite}
+          />
         )}
       />
     </SafeAreaView>

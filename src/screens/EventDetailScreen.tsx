@@ -17,7 +17,11 @@ import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { GENERAL_VISIBILITY_NOTICE } from '../features/events/types/events.types';
 import { getEventById, isUpcomingEvent } from '../features/events/utils/eventsUtils';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { toggleSavedEventThunk } from '../store/slices/eventsSlice';
+import {
+  cancelEventReminderThunk,
+  scheduleEventReminderThunk,
+  toggleSavedEventThunk,
+} from '../store/slices/eventsSlice';
 
 export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = ({
   route,
@@ -32,6 +36,30 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
   const isUpcoming = event ? isUpcomingEvent(event) : false;
   const isSaved = event ? savedEventIds.includes(event.id) : false;
   const activeReminder = event ? reminders[event.id] : undefined;
+
+  const handleToggleReminder = async () => {
+    if (!event) return;
+
+    if (activeReminder) {
+      await dispatch(cancelEventReminderThunk(event.id));
+      Alert.alert('Reminder Cancelled', `Local reminder removed for ${event.name}.`);
+      return;
+    }
+
+    const action = await dispatch(scheduleEventReminderThunk(event.id));
+    if (scheduleEventReminderThunk.fulfilled.match(action)) {
+      const scheduledTime = new Date(action.payload.record.scheduledForIso).toLocaleString();
+      Alert.alert(
+        'Reminder Scheduled',
+        `You will receive a local reminder for ${event.name} around ${scheduledTime}.`
+      );
+    } else if (scheduleEventReminderThunk.rejected.match(action)) {
+      Alert.alert(
+        'Reminder Unavailable',
+        action.payload || 'Could not schedule reminder for this event.'
+      );
+    }
+  };
 
   const handleOpenSource = async () => {
     if (!event) return;
@@ -145,10 +173,63 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
           {activeReminder && (
             <View style={styles.reminderBadge}>
               <Ionicons name="notifications" size={14} color={colors.success} />
-              <Text style={styles.reminderBadgeText}>Local Reminder Scheduled</Text>
+              <Text style={styles.reminderBadgeText}>
+                Reminder set for {new Date(activeReminder.scheduledForIso).toLocaleDateString()}
+              </Text>
             </View>
           )}
           <Text style={styles.description}>{event.detailedExplanation}</Text>
+        </View>
+
+        {/* Optional Local Reminder Card */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <Ionicons
+              name={activeReminder ? 'notifications' : 'notifications-outline'}
+              size={17}
+              color={activeReminder ? colors.success : colors.primary}
+            />
+            <Text style={styles.sectionTitle}>Local Event Reminder</Text>
+          </View>
+          <Text style={styles.sectionBody}>
+            {!isUpcoming
+              ? 'This event has already occurred. You can still save it for reference.'
+              : activeReminder
+                ? 'A local notification reminder is scheduled 24 hours prior to this event.'
+                : 'Optionally schedule a local device reminder (permission requested only when enabled).'}
+          </Text>
+          <TouchableOpacity
+            style={[
+              styles.reminderActionButton,
+              activeReminder && styles.reminderCancelButton,
+              !isUpcoming && styles.reminderDisabledButton,
+            ]}
+            disabled={!isUpcoming}
+            onPress={handleToggleReminder}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={
+              activeReminder ? `Cancel reminder for ${event.name}` : `Enable reminder for ${event.name}`
+            }
+          >
+            <Ionicons
+              name={activeReminder ? 'notifications-off-outline' : 'notifications-outline'}
+              size={17}
+              color={activeReminder ? '#FCA5A5' : colors.background}
+            />
+            <Text
+              style={[
+                styles.reminderActionText,
+                activeReminder && styles.reminderCancelText,
+              ]}
+            >
+              {activeReminder
+                ? 'Cancel Reminder'
+                : isUpcoming
+                  ? 'Set Local Reminder'
+                  : 'Past Event (Reminder Unavailable)'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* What Happens */}
@@ -469,6 +550,34 @@ const styles = StyleSheet.create({
     color: colors.background,
     fontSize: 14,
     fontWeight: '800',
+  },
+  reminderActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    minHeight: 44,
+  },
+  reminderCancelButton: {
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+  },
+  reminderDisabledButton: {
+    opacity: 0.45,
+  },
+  reminderActionText: {
+    color: colors.background,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  reminderCancelText: {
+    color: '#FCA5A5',
   },
   errorContainer: {
     flex: 1,

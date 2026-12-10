@@ -5,6 +5,10 @@ import {
   savePersistedEventsState,
 } from '../../features/events/services/eventStorage';
 import { getEventById } from '../../features/events/utils/eventsUtils';
+import {
+  cancelAstronomyEventReminder,
+  scheduleAstronomyEventReminder,
+} from '../../features/events/services/eventNotifications';
 
 export interface EventsReduxState {
   savedEventIds: string[];
@@ -79,6 +83,41 @@ export const setEventReminderRecordThunk = createAsyncThunk<
   const { savedEventIds, reminders } = getState().events;
   const persisted = await enqueueEventsSave(savedEventIds, reminders);
   return { persisted };
+});
+
+export const scheduleEventReminderThunk = createAsyncThunk<
+  { eventId: string; record: EventReminderRecord },
+  string,
+  { state: EventsSliceRootState; rejectValue: string }
+>('events/scheduleReminder', async (eventId, { dispatch, getState, rejectWithValue }) => {
+  const event = getEventById(eventId);
+  if (!event) {
+    return rejectWithValue('Unknown astronomy event.');
+  }
+
+  const existing = getState().events.reminders[event.id];
+  const result = await scheduleAstronomyEventReminder(event, existing?.notificationId);
+
+  if (!result.ok || !result.record) {
+    return rejectWithValue(result.message || 'Unable to schedule event reminder.');
+  }
+
+  await dispatch(setEventReminderRecordThunk({ eventId: event.id, record: result.record }));
+  return { eventId: event.id, record: result.record };
+});
+
+export const cancelEventReminderThunk = createAsyncThunk<
+  { eventId: string },
+  string,
+  { state: EventsSliceRootState }
+>('events/cancelReminder', async (eventId, { dispatch, getState }) => {
+  const event = getEventById(eventId);
+  const normalizedId = event?.id || eventId.trim().toLowerCase();
+  const existing = getState().events.reminders[normalizedId];
+
+  await cancelAstronomyEventReminder(normalizedId, existing?.notificationId);
+  await dispatch(setEventReminderRecordThunk({ eventId: normalizedId, record: null }));
+  return { eventId: normalizedId };
 });
 
 const eventsSlice = createSlice({

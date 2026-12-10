@@ -19,6 +19,9 @@ import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
 import { useFavourites } from '../features/favourites/context/FavouritesContext';
 import { FavouriteButton } from '../features/favourites/components/FavouriteButton';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { hydrateApodCacheThunk } from '../store/slices/apodSlice';
+import { FALLBACK_IMAGE_URL } from '../features/home/services/nasaApi';
 
 // Legacy mock catalog for backward compatibility with Feature 003 sample IDs
 const LEGACY_CATALOG: Record<
@@ -59,25 +62,33 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
   const { itemId } = route.params;
   const { isOffline } = useNetworkStatus();
   const { isFavourite, toggleFavourite, getFavouriteById } = useFavourites();
+  const dispatch = useAppDispatch();
+  const { data: latestApod, catalogByDate, hasHydrated } = useAppSelector((state) => state.apod);
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
-  const [resolvedApod, setResolvedApod] = useState<ApodItem | undefined>(() =>
-    apodCache.get(itemId)
+
+  const normalizedDateId = itemId.startsWith('apod-') ? itemId.slice(5) : itemId;
+  const reduxApod =
+    itemId === 'today' || itemId === 'apod-today'
+      ? latestApod || undefined
+      : catalogByDate[itemId] || catalogByDate[normalizedDateId];
+
+  const [resolvedApod, setResolvedApod] = useState<ApodItem | undefined>(
+    () => reduxApod || apodCache.get(itemId)
   );
 
   const savedFavourite = getFavouriteById(itemId);
 
   useEffect(() => {
     let active = true;
-    const inMemory = apodCache.get(itemId);
-    if (inMemory) {
-      setResolvedApod(inMemory);
+    const immediate = reduxApod || apodCache.get(itemId) || savedFavourite;
+    if (immediate) {
+      setResolvedApod(immediate);
       return;
     }
 
-    if (savedFavourite) {
-      setResolvedApod(savedFavourite);
-      return;
+    if (!hasHydrated) {
+      dispatch(hydrateApodCacheThunk());
     }
 
     apodCache
@@ -96,14 +107,18 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
     return () => {
       active = false;
     };
-  }, [itemId, savedFavourite]);
+  }, [dispatch, hasHydrated, itemId, reduxApod, savedFavourite]);
 
-  const cachedApod = resolvedApod || savedFavourite;
+  const cachedApod = reduxApod || resolvedApod || savedFavourite;
   const legacyContent = LEGACY_CATALOG[itemId];
 
   const isRealApod = !!cachedApod;
   const isVideo = cachedApod?.media_type === 'video';
-  const displayImageUri = isVideo ? cachedApod?.thumbnail_url : cachedApod?.hdurl || cachedApod?.url;
+  const displayImageUri = isVideo
+    ? cachedApod?.thumbnail_url ||
+      cachedApod?.hdurl ||
+      (cachedApod?.url && cachedApod.url !== FALLBACK_IMAGE_URL ? cachedApod.url : undefined)
+    : cachedApod?.hdurl || cachedApod?.url;
   const isSaved = cachedApod ? isFavourite(cachedApod.date) : false;
 
   const handleOpenExternal = async () => {

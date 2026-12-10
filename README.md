@@ -13,7 +13,8 @@ ASTRION is an educational mobile application built with React Native and Expo, c
 - **Language:** [TypeScript](https://www.typescriptlang.org/) (Strict Mode)
 - **Package Manager:** `npm`
 - **Navigation:** React Navigation (Auth Stack, Main Stack, Bottom Tabs)
-- **Offline-First Storage & Connectivity:** AsyncStorage (`@orbit/apod-cache`), `@react-native-community/netinfo`
+- **State Management:** Redux Toolkit (`@reduxjs/toolkit`, `react-redux`) with `createAsyncThunk`
+- **Offline-First Storage & Connectivity:** AsyncStorage (`@orbit/apod-cache`, `@orbit/favourites`), Expo `SecureStore`, `@react-native-community/netinfo`
 - **Target Platform:** Android (tested on physical mobile via Expo Go) & iOS
 
 ---
@@ -109,6 +110,20 @@ npm test
 - **Local Question Bank:** 50 scientifically accurate questions stored locally in `quizQuestions.ts` across five categories (`Solar System`, `Planets`, `Space Exploration`, `Astronomy`, `General Space Science`) and three difficulty levels (`Easy`, `Medium`, `Hard`).
 - **Gameplay & Safeguards:** `useQuiz` (`quizReducer`) enforces single-submission locking, prevents accidental question skips or double scoring, reveals immediate feedback and explanations, and supports session restarts.
 - **Screens & Navigation:** `QuizHomeScreen` (in `TabNavigator`), `QuizGameplayScreen`, and `QuizResultsScreen` (in `MainNavigator`) operate 100% offline.
+
+---
+
+## 🧠 Redux Toolkit State Management (Feature 009)
+
+- **Why Redux Toolkit with `createAsyncThunk`:** ASTRION uses Redux Toolkit (`configureStore`) with `createAsyncThunk` rather than Redux-Saga or RTK Query. `createAsyncThunk` avoids the boilerplate and generator complexity of Redux-Saga while integrating directly with our existing offline-first `nasaApi` pipeline (which coordinates NetInfo connectivity checks, `@orbit/apod-cache` restoration, WordPress HTML sanitization, and non-destructive stale-cache fallback) and AsyncStorage `@orbit/favourites` write serialization.
+- **Store Configuration:** `src/store/store.ts` configures the central store (`apod` and `favourites` reducers) with typed `RootState`, `AppDispatch`, and `useAppSelector` / `useAppDispatch` hooks in `src/store/hooks.ts`. `App.tsx` wraps the tree with `<Provider store={store}>` and dispatches `hydrateApodCacheThunk()` and `hydrateFavouritesThunk()` on startup.
+- **Managed Shared State:**
+  - `apod` slice (`src/store/slices/apodSlice.ts`): manages latest NASA APOD telemetry, `catalogByDate` lookup for `DetailsScreen`, loading/refreshing flags, cache timestamps, and offline fallback notices via `hydrateApodCacheThunk` and `fetchApodThunk`.
+  - `favourites` slice (`src/store/slices/favouritesSlice.ts`): manages saved APOD discoveries, duplicate-prevention conditions, and synchronized AsyncStorage writes (`@orbit/favourites`) via `hydrateFavouritesThunk`, `addFavouriteThunk`, `removeFavouriteThunk`, and `toggleFavouriteThunk`.
+- **Intentional Boundaries (Security & Simplicity):**
+  - Authentication JWT tokens remain strictly isolated in Expo `SecureStore` via `AuthContext`—never persisted in AsyncStorage or Redux state.
+  - Ephemeral screen-local state (such as active planet selection in `SolarSystemScreen` and single-session `useQuiz` gameplay state) remains local rather than polluting the global store.
+- **Offline & Persistence Synergy:** Redux acts as the reactive in-memory source of truth across `HomeScreen`, `DetailsScreen`, and `FavouritesScreen`, while AsyncStorage (`@orbit/apod-cache` and `@orbit/favourites`) continues handling durable offline persistence. Failed refreshes preserve valid cached Redux APOD data instead of overwriting it with error states.
 
 ---
 

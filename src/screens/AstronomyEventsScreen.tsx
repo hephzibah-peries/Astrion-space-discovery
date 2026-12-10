@@ -26,6 +26,7 @@ import {
   splitEventsByTimeline,
 } from '../features/events/utils/eventsUtils';
 import { EventCard } from '../features/events/components/EventCard';
+import { useAppSelector } from '../store/hooks';
 
 const CATEGORY_OPTIONS: EventCategoryFilter[] = ['All Events', ...EVENT_CATEGORIES];
 const TIMELINE_OPTIONS: EventTimelineFilter[] = ['All', 'Upcoming', 'Past'];
@@ -39,6 +40,7 @@ interface EventSection {
 export const AstronomyEventsScreen: React.FC<MainStackScreenProps<'AstronomyEvents'>> = ({
   navigation,
 }) => {
+  const { savedEventIds, reminders } = useAppSelector((state) => state.events);
   const [selectedTimeline, setSelectedTimeline] = useState<EventTimelineFilter>('All');
   const [selectedCategory, setSelectedCategory] =
     useState<EventCategoryFilter>('All Events');
@@ -250,6 +252,8 @@ export const AstronomyEventsScreen: React.FC<MainStackScreenProps<'AstronomyEven
           <EventCard
             event={item}
             isUpcoming={isUpcomingEvent(item, nowRef)}
+            isSaved={savedEventIds.includes(item.id)}
+            hasReminder={Boolean(reminders[item.id])}
             onPress={handleOpenEvent}
           />
         )}

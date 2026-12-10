@@ -161,7 +161,12 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
         )}
 
         {/* Discover Space Section */}
-        <DiscoverSpaceSection currentApod={data} onExploreApod={handleViewDetails} />
+        <DiscoverSpaceSection
+          currentApod={data}
+          onExploreApod={handleViewDetails}
+          onOpenMissions={() => navigation.navigate('MissionsExplorer')}
+          onOpenEvents={() => navigation.navigate('AstronomyEvents')}
+        />
 
         {/* Sign Out Action Button */}
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>

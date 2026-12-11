@@ -127,6 +127,15 @@ npm test
 
 ---
 
+## 🚀 NASA Missions Explorer & Astronomy Events Calendar (Feature 010)
+
+- **Space Missions Explorer (`MissionsExplorerScreen`, `MissionDetailScreen`):** Local NASA mission catalog covering Apollo 11, Artemis II, Artemis III, Mars Perseverance Rover, James Webb Space Telescope, Voyager 1 & 2, Hubble Space Telescope, and the International Space Station with search, category/status filters, offline image fallbacks, and Redux-backed persistent favourites (`@orbit/mission-favourites`).
+- **Astronomy Events Calendar (`AstronomyEventsScreen`, `EventDetailScreen`):** Verified 2026–2027 eclipses, meteor shower peaks, lunar phases, and planetary conjunctions with month/date & category browsing, upcoming/past separation, clear regional visibility notes, and Redux-backed saved events (`@orbit/astronomy-events`).
+- **Optional Local Event Reminders (`expo-notifications`):** On-demand notification permission request when enabling a reminder for an upcoming event, duplicate-notification prevention, graceful denial handling, and reminder cancellation.
+- **Unified Favourites Hub:** `FavouritesScreen` includes segmented tabs (`APOD`, `Missions`, `Events`) so all saved items remain accessible offline.
+
+---
+
 ## 📄 License
 
 Academic / Educational Assignment - Information Technology Degree.

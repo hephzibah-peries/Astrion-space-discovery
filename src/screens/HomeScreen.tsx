@@ -8,6 +8,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../features/auth/context/AuthContext';
 import { TabScreenProps } from '../navigation/navigation.types';
@@ -27,7 +28,7 @@ import {
 } from '../store/slices/apodSlice';
 
 export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const { isOffline, justReconnected, refreshNetworkStatus } = useNetworkStatus();
   const { isFavourite, toggleFavourite } = useFavourites();
 
@@ -68,7 +69,26 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
 
   useEffect(() => {
     loadApod(false);
-    return () => {
+    const handleDevResetSession = () => {
+    if (!__DEV__ || isLoggingOut) return;
+
+    Alert.alert(
+      'Dev: Reset Auth Session',
+      'Clear stored authentication tokens from SecureStore to test the Login flow? Your APOD cache, favourites, saved missions, and saved events will stay intact.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset Auth',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+          },
+        },
+      ]
+    );
+  };
+
+  return () => {
       activeRequestRef.current?.abort();
     };
   }, [loadApod]);
@@ -99,13 +119,34 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
   };
 
   const handleLogout = () => {
+    if (isLoggingOut) return;
+
     Alert.alert(
-      'Terminate Mission Session',
-      'Are you sure you want to sign out of ASTRION? Your secure session will be cleared from Expo SecureStore.',
+      'Log Out of ASTRION?',
+      'You will be signed out and returned to the Login screen. Your saved favourites, offline APOD cache, missions, and events will remain preserved.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Sign Out',
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDevResetSession = () => {
+    if (!__DEV__ || isLoggingOut) return;
+
+    Alert.alert(
+      'Dev: Reset Auth Session',
+      'Clear stored authentication tokens from SecureStore to test the Login flow? Your APOD cache, favourites, saved missions, and saved events will stay intact.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset Auth',
           style: 'destructive',
           onPress: async () => {
             await logout();
@@ -129,8 +170,13 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
           />
         }
       >
-        {/* Header with User Info & Live/Offline Status */}
-        <HomeHeader user={user} isOffline={isOffline} />
+        {/* Header with User Info, Live/Offline Status & Quick Logout */}
+        <HomeHeader
+          user={user}
+          isOffline={isOffline}
+          onLogout={handleLogout}
+          isLoggingOut={isLoggingOut}
+        />
 
         {/* Connectivity & Offline Fallback Status Banner */}
         <ConnectivityBanner
@@ -161,12 +207,41 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
         )}
 
         {/* Discover Space Section */}
-        <DiscoverSpaceSection currentApod={data} onExploreApod={handleViewDetails} />
+        <DiscoverSpaceSection
+          currentApod={data}
+          onExploreApod={handleViewDetails}
+          onOpenMissions={() => navigation.navigate('MissionsExplorer')}
+          onOpenEvents={() => navigation.navigate('AstronomyEvents')}
+        />
 
         {/* Sign Out Action Button */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
-          <Text style={styles.logoutText}>Sign Out of Mission Control</Text>
+        <TouchableOpacity
+          style={[styles.logoutButton, isLoggingOut && styles.logoutButtonDisabled]}
+          onPress={handleLogout}
+          disabled={isLoggingOut}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Log out of ASTRION"
+        >
+          <Ionicons name="log-out-outline" size={18} color="#F87171" />
+          <Text style={styles.logoutText}>
+            {isLoggingOut ? 'Signing Out...' : 'Log Out of ASTRION'}
+          </Text>
         </TouchableOpacity>
+
+        {__DEV__ && (
+          <TouchableOpacity
+            style={[styles.devResetButton, isLoggingOut && styles.logoutButtonDisabled]}
+            onPress={handleDevResetSession}
+            disabled={isLoggingOut}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Developer reset authentication session"
+          >
+            <Ionicons name="refresh-outline" size={16} color={colors.textSecondary} />
+            <Text style={styles.devResetText}>Dev: Reset Auth Session</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -183,7 +258,9 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
   },
   logoutButton: {
+    flexDirection: 'row',
     width: '100%',
+    gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
@@ -192,10 +269,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
+    minHeight: 48,
+  },
+  logoutButtonDisabled: {
+    opacity: 0.6,
   },
   logoutText: {
     color: '#F87171',
     fontSize: 14,
     fontWeight: '700',
+  },
+  devResetButton: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(148, 163, 184, 0.08)',
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+    minHeight: 44,
+  },
+  devResetText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

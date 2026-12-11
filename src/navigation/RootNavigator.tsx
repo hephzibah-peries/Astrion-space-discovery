@@ -18,10 +18,21 @@ const AstrionTheme: Theme = {
   },
 };
 
+export type RootNavigatorTarget = 'loading' | 'main' | 'auth';
+
+export const resolveRootNavigatorTarget = (
+  isLoading: boolean,
+  isAuthenticated: boolean
+): RootNavigatorTarget => {
+  if (isLoading) return 'loading';
+  return isAuthenticated ? 'main' : 'auth';
+};
+
 export const RootNavigator: React.FC = () => {
   const { isLoading, isAuthenticated } = useAuth();
+  const target = resolveRootNavigatorTarget(isLoading, isAuthenticated);
 
-  if (isLoading) {
+  if (target === 'loading') {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -33,8 +44,8 @@ export const RootNavigator: React.FC = () => {
   }
 
   return (
-    <NavigationContainer theme={AstrionTheme}>
-      {isAuthenticated ? <MainNavigator /> : <AuthNavigator />}
+    <NavigationContainer key={target} theme={AstrionTheme}>
+      {target === 'main' ? <MainNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );
 };

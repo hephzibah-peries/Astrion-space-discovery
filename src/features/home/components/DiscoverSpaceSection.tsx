@@ -1,23 +1,69 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { ApodItem } from '../types/apod.types';
 import { colors } from '../../../theme/colors';
 
 interface DiscoverSpaceSectionProps {
   currentApod: ApodItem | null;
   onExploreApod: (itemId: string) => void;
+  onOpenMissions?: () => void;
+  onOpenEvents?: () => void;
 }
 
 export const DiscoverSpaceSection: React.FC<DiscoverSpaceSectionProps> = ({
   currentApod,
   onExploreApod,
+  onOpenMissions,
+  onOpenEvents,
 }) => {
   return (
     <View style={styles.container}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Discover Space</Text>
-        <Text style={styles.sectionSubtitle}>Genuine NASA Telemetry Insights</Text>
+        <Text style={styles.sectionSubtitle}>Explore Missions, Events & Telemetry</Text>
       </View>
+
+      {/* Quick Launch Modules: Space Missions & Astronomy Events */}
+      {(onOpenMissions || onOpenEvents) && (
+        <View style={styles.modulesRow}>
+          {onOpenMissions && (
+            <TouchableOpacity
+              style={styles.moduleCard}
+              onPress={onOpenMissions}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Open Space Missions Explorer"
+            >
+              <View style={styles.moduleIconBox}>
+                <Ionicons name="rocket-outline" size={20} color={colors.primary} />
+              </View>
+              <Text style={styles.moduleTitle}>Space Missions</Text>
+              <Text style={styles.moduleSubtitle}>Apollo, Artemis, JWST & more</Text>
+              <Text style={styles.moduleAction}>Explore  →</Text>
+            </TouchableOpacity>
+          )}
+
+          {onOpenEvents && (
+            <TouchableOpacity
+              style={styles.moduleCard}
+              onPress={onOpenEvents}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Open Astronomy Events Calendar"
+            >
+              <View style={styles.moduleIconBox}>
+                <Ionicons name="calendar-outline" size={20} color={colors.accentPurple} />
+              </View>
+              <Text style={styles.moduleTitle}>Astronomy Events</Text>
+              <Text style={styles.moduleSubtitle}>Eclipses, showers & phases</Text>
+              <Text style={[styles.moduleAction, { color: colors.accentPurple }]}>
+                View Calendar  →
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       {/* Real APOD Telemetry Cards */}
       {currentApod && (
@@ -106,6 +152,47 @@ const styles = StyleSheet.create({
   sectionSubtitle: {
     fontSize: 12,
     color: colors.textMuted,
+  },
+  modulesRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+  },
+  moduleCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    minHeight: 120,
+    justifyContent: 'space-between',
+  },
+  moduleIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  moduleTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    marginBottom: 2,
+  },
+  moduleSubtitle: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    lineHeight: 15,
+    marginBottom: 8,
+  },
+  moduleAction: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primary,
   },
   telemetryGrid: {
     flexDirection: 'row',

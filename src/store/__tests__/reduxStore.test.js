@@ -152,6 +152,28 @@ describe('Redux Toolkit Store, Slices & Async Thunks', () => {
         useDispatch: Object.assign(() => () => {}, { withTypes: () => () => {} }),
         useSelector: Object.assign(() => ({}), { withTypes: () => () => {} }),
       },
+      'react-native': {
+        Platform: { OS: 'android' },
+      },
+      'expo-notifications': {
+        AndroidImportance: { DEFAULT: 3 },
+        SchedulableTriggerInputTypes: { DATE: 'date' },
+        setNotificationHandler() {},
+        async setNotificationChannelAsync() {},
+        async getPermissionsAsync() {
+          return { status: 'granted' };
+        },
+        async requestPermissionsAsync() {
+          return { status: 'granted' };
+        },
+        async scheduleNotificationAsync() {
+          return 'mock-id';
+        },
+        async cancelScheduledNotificationAsync() {},
+        async getAllScheduledNotificationsAsync() {
+          return [];
+        },
+      },
     };
 
     storeMod = loadTsGraph('src/store/store.ts', mocks);

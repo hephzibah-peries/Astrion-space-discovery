@@ -1,22 +1,53 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { User } from '../../auth/types/auth.types';
 
 interface HomeHeaderProps {
   user: User | null;
   isOffline?: boolean;
+  onLogout?: () => void;
+  isLoggingOut?: boolean;
 }
 
-export const HomeHeader: React.FC<HomeHeaderProps> = ({ user, isOffline = false }) => {
+export const HomeHeader: React.FC<HomeHeaderProps> = ({
+  user,
+  isOffline = false,
+  onLogout,
+  isLoggingOut = false,
+}) => {
   return (
     <View style={styles.header}>
-      {/* Telemetry Status Banner */}
-      <View style={[styles.statusRow, isOffline && styles.statusRowOffline]}>
-        <View style={[styles.liveDot, isOffline && styles.offlineDot]} />
-        <Text style={[styles.statusText, isOffline && styles.statusTextOffline]}>
-          {isOffline ? '✦ OFFLINE ARCHIVE MODE' : '✦ MISSION CONTROL ONLINE'}
-        </Text>
+      {/* Top Status & Quick Logout Row */}
+      <View style={styles.topRow}>
+        <View style={[styles.statusRow, isOffline && styles.statusRowOffline]}>
+          <View style={[styles.liveDot, isOffline && styles.offlineDot]} />
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[styles.statusText, isOffline && styles.statusTextOffline]}
+          >
+            {isOffline ? '✦ OFFLINE ARCHIVE' : '✦ MISSION CONTROL ONLINE'}
+          </Text>
+        </View>
+
+        {onLogout && (
+          <TouchableOpacity
+            style={[styles.logoutPill, isLoggingOut && styles.logoutPillDisabled]}
+            onPress={onLogout}
+            disabled={isLoggingOut}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Log out of ASTRION"
+            accessibilityHint="Prompts for confirmation before signing out of your account"
+          >
+            <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
+            <Text style={styles.logoutPillText}>
+              {isLoggingOut ? 'Signing Out...' : 'Log Out'}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Brand Title & Tagline */}
@@ -41,18 +72,46 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: 20,
   },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 10,
+  },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 4,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 14,
     backgroundColor: 'rgba(16, 185, 129, 0.1)',
     borderWidth: 1,
     borderColor: 'rgba(16, 185, 129, 0.25)',
-    alignSelf: 'flex-start',
-    marginBottom: 10,
+    flexShrink: 1,
+  },
+  logoutPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+    minHeight: 44,
+    flexShrink: 0,
+  },
+  logoutPillDisabled: {
+    opacity: 0.6,
+  },
+  logoutPillText: {
+    color: '#FCA5A5',
+    fontSize: 12,
+    fontWeight: '700',
   },
   statusRowOffline: {
     backgroundColor: colors.warningBg,

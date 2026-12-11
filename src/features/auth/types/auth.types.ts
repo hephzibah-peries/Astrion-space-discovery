@@ -41,6 +41,7 @@ export interface AuthState {
 }
 
 export interface AuthContextType extends AuthState {
+  isLoggingOut: boolean;
   login: (credentials: LoginCredentials) => Promise<{ success: boolean; error?: string }>;
   register: (data: RegisterData) => Promise<{ success: boolean; data?: SimulatedRegisterResponse; error?: string }>;
   logout: () => Promise<void>;

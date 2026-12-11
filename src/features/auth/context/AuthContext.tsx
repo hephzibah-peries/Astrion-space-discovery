@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   AuthContextType,
   AuthState,
@@ -9,6 +9,11 @@ import {
 } from '../types/auth.types';
 import { authApi } from '../services/authApi';
 import { tokenStorage } from '../services/tokenStorage';
+import {
+  clearStoredAuthSession,
+  restoreStoredAuthSession,
+  UNAUTHENTICATED_AUTH_STATE,
+} from '../services/authSession';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -19,36 +24,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isLoading: true,
     isAuthenticated: false,
   });
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const isLoggingOutRef = useRef(false);
 
   // Restore authenticated session from SecureStore on startup
   useEffect(() => {
+    let mounted = true;
     const restoreSession = async () => {
-      try {
-        const storedToken = await tokenStorage.getAuthToken();
-        const storedUser = await tokenStorage.getStoredUser();
-
-        if (storedToken && storedUser) {
-          setState({
-            user: storedUser,
-            token: storedToken,
-            isLoading: false,
-            isAuthenticated: true,
-          });
-          return;
-        }
-      } catch (error) {
-        console.warn('Session restoration failed:', error);
+      const restored = await restoreStoredAuthSession();
+      if (mounted) {
+        setState(restored);
       }
-
-      setState({
-        user: null,
-        token: null,
-        isLoading: false,
-        isAuthenticated: false,
-      });
     };
 
     restoreSession();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const login = async (credentials: LoginCredentials): Promise<{ success: boolean; error?: string }> => {
@@ -101,19 +93,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async (): Promise<void> => {
-    await tokenStorage.clearAuthSession();
-    setState({
-      user: null,
-      token: null,
-      isLoading: false,
-      isAuthenticated: false,
-    });
+    if (isLoggingOutRef.current) {
+      return;
+    }
+
+    isLoggingOutRef.current = true;
+    setIsLoggingOut(true);
+
+    try {
+      const nextState = await clearStoredAuthSession();
+      setState(nextState);
+    } catch {
+      setState({ ...UNAUTHENTICATED_AUTH_STATE });
+    } finally {
+      isLoggingOutRef.current = false;
+      setIsLoggingOut(false);
+    }
   };
 
   return (
     <AuthContext.Provider
       value={{
         ...state,
+        isLoggingOut,
         login,
         register,
         logout,

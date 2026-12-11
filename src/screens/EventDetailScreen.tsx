@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
+  AppState,
   View,
   Text,
   ScrollView,
@@ -16,9 +17,11 @@ import { ConnectivityBanner } from '../features/offline/components/ConnectivityB
 import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { GENERAL_VISIBILITY_NOTICE } from '../features/events/types/events.types';
 import { getEventById, isUpcomingEvent } from '../features/events/utils/eventsUtils';
+import { hasNotificationPermissionGranted } from '../features/events/services/eventNotifications';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   cancelEventReminderThunk,
+  clearReminderFailure,
   scheduleEventReminderThunk,
   toggleSavedEventThunk,
 } from '../store/slices/eventsSlice';
@@ -30,12 +33,48 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
   const { eventId } = route.params;
   const { isOffline } = useNetworkStatus();
   const dispatch = useAppDispatch();
-  const { savedEventIds, reminders } = useAppSelector((state) => state.events);
+  const { savedEventIds, reminders, lastReminderFailure } = useAppSelector((state) => state.events);
 
   const event = useMemo(() => getEventById(eventId), [eventId]);
   const isUpcoming = event ? isUpcomingEvent(event) : false;
   const isSaved = event ? savedEventIds.includes(event.id) : false;
   const activeReminder = event ? reminders[event.id] : undefined;
+  const activeReminderFailure =
+    event && lastReminderFailure?.eventId === event.id ? lastReminderFailure : null;
+
+  useEffect(() => {
+    if (!activeReminderFailure) {
+      return;
+    }
+
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active') return;
+      hasNotificationPermissionGranted()
+        .then((granted) => {
+          if (granted) {
+            dispatch(clearReminderFailure());
+          }
+        })
+        .catch(() => {
+          // Safe no-op if OS check fails
+        });
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [activeReminderFailure, dispatch]);
+
+  const handleOpenNotificationSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      Alert.alert(
+        'Open Device Settings',
+        'Please open Android Settings > Apps > Expo Go > Notifications and allow notifications.'
+      );
+    }
+  };
 
   const handleToggleReminder = async () => {
     if (!event) return;
@@ -54,10 +93,17 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
         `You will receive a local reminder for ${event.name} around ${scheduledTime}.`
       );
     } else if (scheduleEventReminderThunk.rejected.match(action)) {
-      Alert.alert(
-        'Reminder Unavailable',
-        action.payload || 'Could not schedule reminder for this event.'
-      );
+      const message = action.payload || 'Could not schedule reminder for this event.';
+      const shouldOfferSettings = /expo go|settings|permission/i.test(message);
+
+      if (shouldOfferSettings) {
+        Alert.alert('Reminder Unavailable', message, [
+          { text: 'Not Now', style: 'cancel' },
+          { text: 'Open Settings', onPress: handleOpenNotificationSettings },
+        ]);
+      } else {
+        Alert.alert('Reminder Unavailable', message);
+      }
     }
   };
 
@@ -198,6 +244,23 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
                 ? 'A local notification reminder is scheduled 24 hours prior to this event.'
                 : 'Optionally schedule a local device reminder (permission requested only when enabled).'}
           </Text>
+          {isUpcoming && !activeReminder && activeReminderFailure && (
+            <View style={styles.reminderWarningBox}>
+              <Text style={styles.reminderWarningText}>{activeReminderFailure.message}</Text>
+              {activeReminderFailure.canOpenSettings && (
+                <TouchableOpacity
+                  style={styles.openSettingsButton}
+                  onPress={handleOpenNotificationSettings}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open Expo Go notification settings"
+                >
+                  <Ionicons name="settings-outline" size={15} color={colors.primary} />
+                  <Text style={styles.openSettingsButtonText}>Open Expo Go Settings</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
           <TouchableOpacity
             style={[
               styles.reminderActionButton,
@@ -578,6 +641,38 @@ const styles = StyleSheet.create({
   },
   reminderCancelText: {
     color: '#FCA5A5',
+  },
+  reminderWarningBox: {
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.3)',
+    gap: 10,
+  },
+  reminderWarningText: {
+    fontSize: 12,
+    color: '#FDE68A',
+    lineHeight: 17,
+  },
+  openSettingsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.35)',
+    minHeight: 44,
+  },
+  openSettingsButtonText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
   },
   errorContainer: {
     flex: 1,

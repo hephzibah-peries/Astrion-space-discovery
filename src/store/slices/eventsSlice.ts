@@ -8,7 +8,15 @@ import { getEventById } from '../../features/events/utils/eventsUtils';
 import {
   cancelAstronomyEventReminder,
   scheduleAstronomyEventReminder,
+  ScheduleReminderFailureReason,
 } from '../../features/events/services/eventNotifications';
+
+export interface ReminderFailureInfo {
+  eventId: string;
+  reason: ScheduleReminderFailureReason;
+  canOpenSettings: boolean;
+  message: string;
+}
 
 export interface EventsReduxState {
   savedEventIds: string[];
@@ -16,6 +24,7 @@ export interface EventsReduxState {
   isLoading: boolean;
   isHydrated: boolean;
   error: string | null;
+  lastReminderFailure: ReminderFailureInfo | null;
 }
 
 export const initialEventsState: EventsReduxState = {
@@ -24,6 +33,7 @@ export const initialEventsState: EventsReduxState = {
   isLoading: true,
   isHydrated: false,
   error: null,
+  lastReminderFailure: null,
 };
 
 interface EventsSliceRootState {
@@ -99,7 +109,16 @@ export const scheduleEventReminderThunk = createAsyncThunk<
   const result = await scheduleAstronomyEventReminder(event, existing?.notificationId);
 
   if (!result.ok || !result.record) {
-    return rejectWithValue(result.message || 'Unable to schedule event reminder.');
+    const message = result.message || 'Unable to schedule event reminder.';
+    dispatch(
+      setReminderFailure({
+        eventId: event.id,
+        reason: result.reason || 'scheduling-error',
+        canOpenSettings: Boolean(result.canOpenSettings),
+        message,
+      })
+    );
+    return rejectWithValue(message);
   }
 
   await dispatch(setEventReminderRecordThunk({ eventId: event.id, record: result.record }));
@@ -130,9 +149,24 @@ const eventsSlice = createSlice({
     setEventError(state, action: PayloadAction<string | null>) {
       state.error = action.payload;
     },
+    setReminderFailure(state, action: PayloadAction<ReminderFailureInfo | null>) {
+      state.lastReminderFailure = action.payload;
+    },
+    clearReminderFailure(state) {
+      state.lastReminderFailure = null;
+    },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(scheduleEventReminderThunk.pending, (state) => {
+        state.lastReminderFailure = null;
+      })
+      .addCase(scheduleEventReminderThunk.fulfilled, (state) => {
+        state.lastReminderFailure = null;
+      })
+      .addCase(cancelEventReminderThunk.fulfilled, (state) => {
+        state.lastReminderFailure = null;
+      })
       .addCase(hydrateEventsThunk.pending, (state) => {
         state.isLoading = true;
       })
@@ -179,5 +213,10 @@ const eventsSlice = createSlice({
   },
 });
 
-export const { clearEventsError, setEventError } = eventsSlice.actions;
+export const {
+  clearEventsError,
+  setEventError,
+  setReminderFailure,
+  clearReminderFailure,
+} = eventsSlice.actions;
 export const eventsReducer = eventsSlice.reducer;

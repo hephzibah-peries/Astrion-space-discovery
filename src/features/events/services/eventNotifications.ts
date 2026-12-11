@@ -52,12 +52,50 @@ export const computeReminderTargetDate = (
   return new Date(fallbackMs);
 };
 
+export type NotificationPermissionFailureReason =
+  | 'permission-denied'
+  | 'permission-blocked'
+  | 'permission-error';
+
+export interface NotificationPermissionCheckResult {
+  granted: boolean;
+  status: string;
+  canAskAgain: boolean;
+  reason?: NotificationPermissionFailureReason;
+  message?: string;
+}
+
+export type ScheduleReminderFailureReason =
+  | 'past-event'
+  | NotificationPermissionFailureReason
+  | 'scheduling-error';
+
 export interface ScheduleReminderResult {
   ok: boolean;
-  reason?: 'past-event' | 'permission-denied' | 'scheduling-error';
+  reason?: ScheduleReminderFailureReason;
+  canOpenSettings?: boolean;
   message?: string;
   record?: EventReminderRecord;
 }
+
+const isPermissionGranted = (
+  permission: Partial<Notifications.NotificationPermissionsStatus> | null | undefined
+): boolean => {
+  if (!permission) return false;
+  if (permission.status === 'granted') return true;
+  return permission.granted === true && permission.status !== 'denied';
+};
+
+export const ensureAstronomyNotificationChannel = async (): Promise<void> => {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+
+  await Notifications.setNotificationChannelAsync(ASTRONOMY_REMINDER_CHANNEL_ID, {
+    name: 'Astronomy Events',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+};
 
 const cancelDuplicateEventNotifications = async (
   eventId: string,
@@ -83,28 +121,100 @@ const cancelDuplicateEventNotifications = async (
   }
 };
 
-export const ensureNotificationPermission = async (): Promise<boolean> => {
-  try {
+export const ensureNotificationPermissionStatus =
+  async (): Promise<NotificationPermissionCheckResult> => {
     configureAstronomyNotifications();
 
+    // Ensure the Android notification channel exists before checking/requesting permission.
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync(ASTRONOMY_REMINDER_CHANNEL_ID, {
-        name: 'Astronomy Events',
-        importance: Notifications.AndroidImportance.DEFAULT,
-        sound: 'default',
+      try {
+        await ensureAstronomyNotificationChannel();
+      } catch {
+        // Never mask permission status as denied if channel initialization throws.
+      }
+    }
+
+    try {
+      const current = await Notifications.getPermissionsAsync();
+      if (isPermissionGranted(current)) {
+        return {
+          granted: true,
+          status: current.status ?? 'granted',
+          canAskAgain: current.canAskAgain ?? true,
+        };
+      }
+
+      if (current?.canAskAgain === false) {
+        return {
+          granted: false,
+          status: current.status ?? 'denied',
+          canAskAgain: false,
+          reason: 'permission-blocked',
+          message:
+            'Notifications are disabled for Expo Go and Android cannot show the permission prompt again. Open Android Settings > Apps > Expo Go > Notifications, enable notifications, then tap Set Local Reminder again. You can still save this event offline.',
+        };
+      }
+
+      const requested = await Notifications.requestPermissionsAsync({
+        ios: {
+          allowAlert: true,
+          allowBadge: true,
+          allowSound: true,
+        },
+        android: {},
       });
-    }
 
+      if (isPermissionGranted(requested)) {
+        return {
+          granted: true,
+          status: requested.status ?? 'granted',
+          canAskAgain: requested.canAskAgain ?? true,
+        };
+      }
+
+      if (requested?.canAskAgain === false) {
+        return {
+          granted: false,
+          status: requested?.status ?? 'denied',
+          canAskAgain: false,
+          reason: 'permission-blocked',
+          message:
+            'Notifications are disabled for Expo Go and Android will not show the permission prompt again. Open Android Settings > Apps > Expo Go > Notifications, enable notifications, then tap Set Local Reminder again. You can still save this event offline.',
+        };
+      }
+
+      return {
+        granted: false,
+        status: requested?.status ?? 'denied',
+        canAskAgain: requested?.canAskAgain ?? true,
+        reason: 'permission-denied',
+        message:
+          'Notification permission was not granted. Please allow notifications when prompted or enable them in Expo Go notification settings. You can still save this event offline.',
+      };
+    } catch (error) {
+      const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+      return {
+        granted: false,
+        status: 'undetermined',
+        canAskAgain: true,
+        reason: 'permission-error',
+        message: `Unable to check notification permission on this device${detail}. You can still save this event offline.`,
+      };
+    }
+  };
+
+export const hasNotificationPermissionGranted = async (): Promise<boolean> => {
+  try {
     const current = await Notifications.getPermissionsAsync();
-    if (current.status === 'granted') {
-      return true;
-    }
-
-    const requested = await Notifications.requestPermissionsAsync();
-    return requested.status === 'granted';
+    return isPermissionGranted(current);
   } catch {
     return false;
   }
+};
+
+export const ensureNotificationPermission = async (): Promise<boolean> => {
+  const result = await ensureNotificationPermissionStatus();
+  return result.granted;
 };
 
 export const scheduleAstronomyEventReminder = async (
@@ -120,17 +230,24 @@ export const scheduleAstronomyEventReminder = async (
     };
   }
 
-  const granted = await ensureNotificationPermission();
-  if (!granted) {
+  const permission = await ensureNotificationPermissionStatus();
+  if (!permission.granted) {
+    const reason = permission.reason ?? 'permission-denied';
     return {
       ok: false,
-      reason: 'permission-denied',
+      reason,
+      canOpenSettings: reason === 'permission-blocked' || reason === 'permission-denied',
       message:
-        'Notification permission was not granted. You can still save this event offline and enable notifications later in device settings.',
+        permission.message ||
+        'Notification permission was not granted. You can still save this event offline and enable notifications later in Expo Go settings.',
     };
   }
 
   try {
+    if (Platform.OS === 'android') {
+      await ensureAstronomyNotificationChannel();
+    }
+
     await cancelDuplicateEventNotifications(event.id, existingNotificationId);
 
     const notificationId = await Notifications.scheduleNotificationAsync({
@@ -157,7 +274,8 @@ export const scheduleAstronomyEventReminder = async (
     return {
       ok: false,
       reason: 'scheduling-error',
-      message: 'Unable to schedule a local reminder on this device.',
+      message:
+        'Unable to schedule a local reminder on this device. You can still save this event offline.',
     };
   }
 };

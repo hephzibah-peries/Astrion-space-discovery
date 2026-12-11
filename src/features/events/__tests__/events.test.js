@@ -20,24 +20,47 @@ function createMockAsyncStorage() {
   };
 }
 
-function createMockNotifications({ granted = true } = {}) {
+function createMockNotifications({ granted = true, canAskAgain = true } = {}) {
   const scheduled = new Map();
   let nextId = 1;
-  let permissionStatus = granted ? 'granted' : 'denied';
+  let permissionState = {
+    status: granted ? 'granted' : 'denied',
+    granted,
+    canAskAgain,
+  };
+  let nextRequestState = null;
+  let getPermissionsError = null;
+  let scheduleError = null;
   const cancelledIds = [];
+  const callLog = [];
 
   return {
     AndroidImportance: { DEFAULT: 3 },
     SchedulableTriggerInputTypes: { DATE: 'date' },
     setNotificationHandler() {},
-    async setNotificationChannelAsync() {},
-    async getPermissionsAsync() {
-      return { status: permissionStatus };
+    async setNotificationChannelAsync(channelId, config) {
+      callLog.push({ method: 'setNotificationChannelAsync', channelId, config });
     },
-    async requestPermissionsAsync() {
-      return { status: permissionStatus };
+    async getPermissionsAsync() {
+      callLog.push({ method: 'getPermissionsAsync' });
+      if (getPermissionsError) {
+        throw getPermissionsError;
+      }
+      return { ...permissionState };
+    },
+    async requestPermissionsAsync(permissionsArg) {
+      callLog.push({ method: 'requestPermissionsAsync', permissionsArg });
+      if (nextRequestState) {
+        permissionState = { ...nextRequestState };
+        nextRequestState = null;
+      }
+      return { ...permissionState };
     },
     async scheduleNotificationAsync(request) {
+      callLog.push({ method: 'scheduleNotificationAsync', request });
+      if (scheduleError) {
+        throw scheduleError;
+      }
       const id = `notif-${nextId++}`;
       scheduled.set(id, { identifier: id, content: request.content, trigger: request.trigger });
       return id;
@@ -51,8 +74,35 @@ function createMockNotifications({ granted = true } = {}) {
     },
     _scheduled: scheduled,
     _cancelledIds: cancelledIds,
-    _setPermission(status) {
-      permissionStatus = status;
+    _callLog: callLog,
+    _setPermission(statusOrState, maybeCanAskAgain = true, maybeGranted) {
+      if (typeof statusOrState === 'object' && statusOrState !== null) {
+        permissionState = {
+          status: statusOrState.status ?? 'denied',
+          granted:
+            typeof statusOrState.granted === 'boolean'
+              ? statusOrState.granted
+              : statusOrState.status === 'granted',
+          canAskAgain: statusOrState.canAskAgain ?? true,
+        };
+        return;
+      }
+      const isGranted =
+        typeof maybeGranted === 'boolean' ? maybeGranted : statusOrState === 'granted';
+      permissionState = {
+        status: statusOrState,
+        granted: isGranted,
+        canAskAgain: maybeCanAskAgain,
+      };
+    },
+    _setNextRequestPermission(nextState) {
+      nextRequestState = nextState;
+    },
+    _setGetPermissionsError(error) {
+      getPermissionsError = error;
+    },
+    _setScheduleError(error) {
+      scheduleError = error;
     },
   };
 }
@@ -244,8 +294,9 @@ describe('Astronomy Events Calendar, Persistence & Reminders', () => {
     assert.strictEqual(store.getState().events.reminders[upcomingEvent.id], undefined);
     assert.strictEqual(mockNotifications._scheduled.size, 0);
 
-    // Permission denied fails gracefully
-    mockNotifications._setPermission('denied');
+    // Permission denied with canAskAgain=true prompts and fails gracefully
+    mockNotifications._callLog.length = 0;
+    mockNotifications._setPermission({ status: 'denied', granted: false, canAskAgain: true });
     const deniedAction = await store.dispatch(
       eventsSliceMod.scheduleEventReminderThunk(upcomingEvent.id)
     );
@@ -254,5 +305,133 @@ describe('Astronomy Events Calendar, Persistence & Reminders', () => {
       true
     );
     assert.match(deniedAction.payload, /permission was not granted/i);
+    assert.strictEqual(store.getState().events.lastReminderFailure.reason, 'permission-denied');
+
+    const channelIdx = mockNotifications._callLog.findIndex(
+      (entry) => entry.method === 'setNotificationChannelAsync'
+    );
+    const getPermIdx = mockNotifications._callLog.findIndex(
+      (entry) => entry.method === 'getPermissionsAsync'
+    );
+    const reqPermIdx = mockNotifications._callLog.findIndex(
+      (entry) => entry.method === 'requestPermissionsAsync'
+    );
+    assert.ok(channelIdx !== -1);
+    assert.ok(getPermIdx > channelIdx);
+    assert.ok(reqPermIdx > getPermIdx);
+    const reqCall = mockNotifications._callLog[reqPermIdx];
+    assert.deepStrictEqual(reqCall.permissionsArg.android, {});
+  });
+
+  it('handles undetermined->granted prompts, permanently denied settings guidance, and retry after enabling in Android Settings', async () => {
+    const upcomingEvent = eventsUtils.getEventById('2027-08-02-total-solar-eclipse');
+    const store = configureStore({
+      reducer: { events: eventsSliceMod.eventsReducer },
+    });
+    await store.dispatch(eventsSliceMod.hydrateEventsThunk());
+
+    // Keep saved event offline working regardless of notification state
+    await store.dispatch(eventsSliceMod.toggleSavedEventThunk(upcomingEvent.id));
+    assert.deepStrictEqual(store.getState().events.savedEventIds, [upcomingEvent.id]);
+
+    // 1. Undetermined -> prompt grants permission -> schedules cleanly
+    mockNotifications._setPermission({ status: 'undetermined', granted: false, canAskAgain: true });
+    mockNotifications._setNextRequestPermission({
+      status: 'granted',
+      granted: true,
+      canAskAgain: true,
+    });
+    const promptGranted = await store.dispatch(
+      eventsSliceMod.scheduleEventReminderThunk(upcomingEvent.id)
+    );
+    assert.strictEqual(
+      eventsSliceMod.scheduleEventReminderThunk.fulfilled.match(promptGranted),
+      true
+    );
+    assert.strictEqual(store.getState().events.lastReminderFailure, null);
+    await store.dispatch(eventsSliceMod.cancelEventReminderThunk(upcomingEvent.id));
+
+    // 2. Permanently denied (canAskAgain=false): skips OS prompt and directs user to Expo Go settings
+    mockNotifications._callLog.length = 0;
+    mockNotifications._setPermission({ status: 'denied', granted: false, canAskAgain: false });
+    const blockedAction = await store.dispatch(
+      eventsSliceMod.scheduleEventReminderThunk(upcomingEvent.id)
+    );
+    assert.strictEqual(
+      eventsSliceMod.scheduleEventReminderThunk.rejected.match(blockedAction),
+      true
+    );
+    assert.match(blockedAction.payload, /expo go/i);
+    assert.strictEqual(
+      store.getState().events.lastReminderFailure.reason,
+      'permission-blocked'
+    );
+    assert.strictEqual(store.getState().events.lastReminderFailure.canOpenSettings, true);
+    assert.strictEqual(
+      mockNotifications._callLog.some((entry) => entry.method === 'requestPermissionsAsync'),
+      false
+    );
+
+    // 3. User enables notifications in Android Settings and retries: getPermissionsAsync recognizes granted state immediately
+    mockNotifications._callLog.length = 0;
+    mockNotifications._setPermission({ status: 'granted', granted: true, canAskAgain: true });
+    const retryGranted = await store.dispatch(
+      eventsSliceMod.scheduleEventReminderThunk(upcomingEvent.id)
+    );
+    assert.strictEqual(
+      eventsSliceMod.scheduleEventReminderThunk.fulfilled.match(retryGranted),
+      true
+    );
+    assert.strictEqual(store.getState().events.lastReminderFailure, null);
+    assert.strictEqual(
+      mockNotifications._callLog.some((entry) => entry.method === 'getPermissionsAsync'),
+      true
+    );
+    assert.strictEqual(
+      mockNotifications._callLog.some((entry) => entry.method === 'requestPermissionsAsync'),
+      false
+    );
+    assert.strictEqual(mockNotifications._scheduled.size, 1);
+    assert.deepStrictEqual(store.getState().events.savedEventIds, [upcomingEvent.id]);
+  });
+
+  it('distinguishes permission check errors and scheduling errors without breaking saved events', async () => {
+    const upcomingEvent = eventsUtils.getEventById('2027-08-02-total-solar-eclipse');
+    const store = configureStore({
+      reducer: { events: eventsSliceMod.eventsReducer },
+    });
+    await store.dispatch(eventsSliceMod.hydrateEventsThunk());
+    await store.dispatch(eventsSliceMod.toggleSavedEventThunk(upcomingEvent.id));
+
+    // Permission check throws native error -> permission-error (not masked as permission-denied)
+    mockNotifications._setGetPermissionsError(new Error('Permissions module busy'));
+    const permErrorAction = await store.dispatch(
+      eventsSliceMod.scheduleEventReminderThunk(upcomingEvent.id)
+    );
+    assert.strictEqual(
+      eventsSliceMod.scheduleEventReminderThunk.rejected.match(permErrorAction),
+      true
+    );
+    assert.strictEqual(
+      store.getState().events.lastReminderFailure.reason,
+      'permission-error'
+    );
+    mockNotifications._setGetPermissionsError(null);
+
+    // Scheduling throws -> scheduling-error while saved event stays persisted
+    mockNotifications._setPermission({ status: 'granted', granted: true, canAskAgain: true });
+    mockNotifications._setScheduleError(new Error('Alarm scheduler unavailable'));
+    const schedErrorAction = await store.dispatch(
+      eventsSliceMod.scheduleEventReminderThunk(upcomingEvent.id)
+    );
+    assert.strictEqual(
+      eventsSliceMod.scheduleEventReminderThunk.rejected.match(schedErrorAction),
+      true
+    );
+    assert.strictEqual(
+      store.getState().events.lastReminderFailure.reason,
+      'scheduling-error'
+    );
+    assert.deepStrictEqual(store.getState().events.savedEventIds, [upcomingEvent.id]);
   });
 });

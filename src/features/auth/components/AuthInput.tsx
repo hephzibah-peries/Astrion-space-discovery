@@ -7,7 +7,8 @@ import {
   StyleSheet,
   KeyboardTypeOptions,
 } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { Feather } from '@expo/vector-icons';
+import { colors, radii, spacing, touchTargets } from '../../../theme';
 
 interface AuthInputProps {
   label: string;
@@ -15,6 +16,7 @@ interface AuthInputProps {
   onChangeText: (text: string) => void;
   placeholder?: string;
   isPassword?: boolean;
+  leftIcon?: keyof typeof Feather.glyphMap;
   error?: string;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
@@ -28,6 +30,7 @@ export const AuthInput: React.FC<AuthInputProps> = ({
   onChangeText,
   placeholder,
   isPassword = false,
+  leftIcon,
   error,
   keyboardType = 'default',
   autoCapitalize = 'none',
@@ -48,6 +51,14 @@ export const AuthInput: React.FC<AuthInputProps> = ({
           !editable && styles.inputDisabled,
         ]}
       >
+        {leftIcon && (
+          <Feather
+            name={leftIcon}
+            size={18}
+            color={isFocused ? colors.primary : colors.textMuted}
+            style={styles.leftIcon}
+          />
+        )}
         <TextInput
           style={styles.textInput}
           value={value}
@@ -59,21 +70,33 @@ export const AuthInput: React.FC<AuthInputProps> = ({
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
           editable={editable}
+          accessibilityLabel={label}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
         />
         {isPassword && (
           <TouchableOpacity
             style={styles.eyeButton}
-            onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+            onPress={() => setIsPasswordVisible((prev) => !prev)}
             activeOpacity={0.7}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
           >
-            <Text style={styles.eyeIcon}>{isPasswordVisible ? '🙈' : '👁️'}</Text>
+            <Feather
+              name={isPasswordVisible ? 'eye-off' : 'eye'}
+              size={18}
+              color={colors.textSecondary}
+            />
           </TouchableOpacity>
         )}
       </View>
-      {!!error && <Text style={styles.errorText}>⚠️ {error}</Text>}
+      {!!error && (
+        <View style={styles.errorRow}>
+          <Feather name="alert-circle" size={13} color={colors.error} />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
       {!!helperText && !error && <Text style={styles.helperText}>{helperText}</Text>}
     </View>
   );
@@ -81,7 +104,7 @@ export const AuthInput: React.FC<AuthInputProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 16,
+    marginBottom: spacing.lg,
     width: '100%',
   },
   label: {
@@ -94,16 +117,16 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(11, 14, 23, 0.72)',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: radii.md,
     paddingHorizontal: 14,
-    height: 52,
+    minHeight: 52,
   },
   inputFocused: {
     borderColor: colors.borderFocus,
-    backgroundColor: '#181E30',
+    backgroundColor: 'rgba(24, 30, 48, 0.92)',
   },
   inputError: {
     borderColor: colors.error,
@@ -111,28 +134,38 @@ const styles = StyleSheet.create({
   inputDisabled: {
     opacity: 0.6,
   },
+  leftIcon: {
+    marginRight: 10,
+  },
   textInput: {
     flex: 1,
     color: colors.textPrimary,
     fontSize: 15,
+    paddingVertical: 12,
   },
   eyeButton: {
-    paddingLeft: 10,
+    minWidth: touchTargets.minHeight,
+    minHeight: touchTargets.minHeight,
+    marginRight: -8,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  eyeIcon: {
-    fontSize: 18,
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 5,
   },
   errorText: {
+    flex: 1,
     color: colors.error,
     fontSize: 12,
-    marginTop: 4,
     fontWeight: '500',
   },
   helperText: {
     color: colors.textMuted,
     fontSize: 11,
-    marginTop: 4,
+    marginTop: 5,
+    lineHeight: 15,
   },
 });

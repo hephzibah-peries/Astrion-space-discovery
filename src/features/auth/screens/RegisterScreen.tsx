@@ -8,7 +8,9 @@ import {
   Platform,
   TouchableOpacity,
 } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
+import { colors, touchTargets } from '../../../theme';
 import { AuthHeader } from '../components/AuthHeader';
 import { AuthInput } from '../components/AuthInput';
 import { AuthButton } from '../components/AuthButton';
@@ -87,49 +89,51 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <AuthHeader
-          title="Cadet Registration"
-          subtitle="Enlist in the ASTRION expedition and begin your scientific journey."
-        />
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <AuthHeader
+            title="Cadet Registration"
+            subtitle="Enlist in the ASTRION expedition and begin your scientific journey."
+          />
 
-        {/* Global Error Banner */}
-        {!!apiError && (
-          <View style={styles.errorBanner}>
-            <Text style={styles.bannerIcon}>🚨</Text>
-            <Text style={styles.errorBannerText}>{apiError}</Text>
-          </View>
-        )}
-
-        {/* Simulated Registration Success Notice */}
-        {!!simulatedSuccess && (
-          <View style={styles.successBanner}>
-            <View style={styles.successHeader}>
-              <Text style={styles.bannerIcon}>🎉</Text>
-              <Text style={styles.successTitle}>Cadet Profile Created (ID #{simulatedSuccess.id})</Text>
+          {/* Global Error Banner */}
+          {!!apiError && (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Feather name="alert-triangle" size={18} color="#FCA5A5" />
+              <Text style={styles.errorBannerText}>{apiError}</Text>
             </View>
-            <Text style={styles.successBody}>
-              Mock registration confirmed for <Text style={styles.boldText}>{simulatedSuccess.email}</Text>!
-            </Text>
-            <View style={styles.noticeBox}>
-              <Text style={styles.noticeIcon}>ℹ️</Text>
+          )}
+
+          {/* Simulated Registration Success Notice */}
+          {!!simulatedSuccess && (
+            <View style={styles.successBanner}>
+              <View style={styles.successHeader}>
+                <Feather name="check-circle" size={18} color={colors.success} />
+                <Text style={styles.successTitle}>Cadet Profile Created (ID #{simulatedSuccess.id})</Text>
+              </View>
+              <Text style={styles.successBody}>
+                Mock registration confirmed for <Text style={styles.boldText}>{simulatedSuccess.email}</Text>!
+              </Text>
+              <View style={styles.noticeBox}>
+                <Feather name="info" size={16} color={colors.warning} />
               <Text style={styles.noticeText}>
-                <Text style={styles.boldNotice}>DummyJSON Simulation Notice:</Text> DummyJSON's{' '}
+                <Text style={styles.boldNotice}>DummyJSON Simulation Notice:</Text> DummyJSON&apos;s{' '}
                 <Text style={styles.codeText}>POST /users/add</Text> endpoint simulates user creation in-memory and
                 does not save new accounts to its persistent authentication database. To log into the application, please
                 use standard DummyJSON credentials (e.g. <Text style={styles.codeText}>emilys</Text>).
               </Text>
             </View>
             <AuthButton
-              title="Proceed to Sign In  →"
+              title="Proceed to Sign In"
+              rightIcon="arrow-right"
               onPress={() => {
                 if (onNavigateToLogin) {
                   onNavigateToLogin();
@@ -149,6 +153,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               label="Full Name"
               placeholder="e.g. Sally Ride"
               value={fullName}
+              leftIcon="user"
               onChangeText={(text) => {
                 setFullName(text);
                 if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
@@ -161,6 +166,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               label="Email Address"
               placeholder="e.g. explorer@astrion.space"
               value={email}
+              leftIcon="mail"
               onChangeText={(text) => {
                 setEmail(text);
                 if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
@@ -174,6 +180,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               label="Password"
               placeholder="At least 6 characters"
               value={password}
+              leftIcon="lock"
               onChangeText={(text) => {
                 setPassword(text);
                 if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
@@ -186,6 +193,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               label="Confirm Password"
               placeholder="Re-enter password"
               value={confirmPassword}
+              leftIcon="lock"
               onChangeText={(text) => {
                 setConfirmPassword(text);
                 if (errors.confirmPassword)
@@ -196,32 +204,35 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             />
 
             <AuthButton
-              title="Create Mission Account  →"
+              title="Create Mission Account"
+              rightIcon="arrow-right"
               onPress={handleRegister}
               isLoading={isSubmitting}
               style={styles.submitButton}
             />
 
             {/* Back to Login */}
-            <View style={styles.switchRow}>
+            <TouchableOpacity
+              style={styles.switchRow}
+              onPress={() => {
+                if (onNavigateToLogin) {
+                  onNavigateToLogin();
+                } else if (navigation) {
+                  navigation.navigate('Login');
+                }
+              }}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Already enlisted? Sign In Instead"
+            >
               <Text style={styles.switchText}>Already enlisted?</Text>
-              <TouchableOpacity
-                onPress={() => {
-                  if (onNavigateToLogin) {
-                    onNavigateToLogin();
-                  } else if (navigation) {
-                    navigation.navigate('Login');
-                  }
-                }}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.switchLink}> Sign In Instead</Text>
-              </TouchableOpacity>
-            </View>
+              <Text style={styles.switchLink}> Sign In Instead</Text>
+            </TouchableOpacity>
           </View>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -337,6 +348,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 20,
+    minHeight: touchTargets.minHeight,
     flexWrap: 'wrap',
   },
   switchText: {

@@ -7,7 +7,8 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { Feather } from '@expo/vector-icons';
+import { colors, radii, touchTargets } from '../../../theme';
 
 interface AuthButtonProps {
   title: string;
@@ -15,6 +16,8 @@ interface AuthButtonProps {
   isLoading?: boolean;
   disabled?: boolean;
   variant?: 'primary' | 'secondary' | 'outline';
+  rightIcon?: keyof typeof Feather.glyphMap;
+  accessibilityLabel?: string;
   style?: ViewStyle;
   textStyle?: TextStyle;
 }
@@ -25,6 +28,8 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
   isLoading = false,
   disabled = false,
   variant = 'primary',
+  rightIcon,
+  accessibilityLabel,
   style,
   textStyle,
 }) => {
@@ -52,6 +57,8 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
     }
   };
 
+  const iconColor = variant === 'primary' ? colors.background : colors.primary;
+
   return (
     <TouchableOpacity
       style={[
@@ -62,7 +69,10 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
       ]}
       onPress={onPress}
       disabled={isButtonDisabled}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: isButtonDisabled, busy: isLoading }}
     >
       {isLoading ? (
         <ActivityIndicator
@@ -70,7 +80,10 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
           color={variant === 'primary' ? colors.background : colors.primary}
         />
       ) : (
-        <Text style={[styles.baseText, getTextStyle(), textStyle]}>{title}</Text>
+        <>
+          <Text style={[styles.baseText, getTextStyle(), textStyle]}>{title}</Text>
+          {rightIcon && <Feather name={rightIcon} size={18} color={iconColor} />}
+        </>
       )}
     </TouchableOpacity>
   );
@@ -79,19 +92,21 @@ export const AuthButton: React.FC<AuthButtonProps> = ({
 const styles = StyleSheet.create({
   baseButton: {
     width: '100%',
-    height: 52,
-    borderRadius: 14,
+    minHeight: Math.max(52, touchTargets.recommendedHeight),
+    borderRadius: radii.lg,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 18,
   },
   primaryButton: {
     backgroundColor: colors.primary,
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 5,
+    shadowRadius: 12,
+    elevation: 6,
   },
   secondaryButton: {
     backgroundColor: colors.surfaceSubtle,
@@ -109,10 +124,11 @@ const styles = StyleSheet.create({
   baseText: {
     fontSize: 15,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   primaryButtonText: {
     color: colors.background,
+    fontWeight: '800',
   },
   secondaryButtonText: {
     color: colors.textPrimary,

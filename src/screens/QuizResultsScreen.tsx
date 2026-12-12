@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -50,7 +50,7 @@ export const QuizResultsScreen: React.FC<MainStackScreenProps<'QuizResults'>> = 
           accessibilityRole="button"
           accessibilityLabel="Restart Quiz"
         >
-          <Ionicons name="refresh" size={18} color={colors.background} />
+          <Feather name="refresh-cw" size={18} color={colors.background} />
           <Text style={styles.restartButtonText}>Restart Quiz</Text>
         </TouchableOpacity>
 

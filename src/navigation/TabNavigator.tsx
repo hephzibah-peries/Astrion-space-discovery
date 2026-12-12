@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { TabParamList } from './navigation.types';
 import { HomeScreen } from '../screens/HomeScreen';
 import { SolarSystemScreen } from '../screens/SolarSystemScreen';
@@ -28,12 +28,8 @@ export const TabNavigator: React.FC = () => {
         component={HomeScreen}
         options={{
           tabBarLabel: 'Discoveries',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'planet' : 'planet-outline'}
-              size={size + 1}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="compass" size={size} color={color} />
           ),
         }}
       />
@@ -42,12 +38,8 @@ export const TabNavigator: React.FC = () => {
         component={SolarSystemScreen}
         options={{
           tabBarLabel: 'Solar System',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'globe' : 'globe-outline'}
-              size={size}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="globe" size={size} color={color} />
           ),
         }}
       />
@@ -56,12 +48,8 @@ export const TabNavigator: React.FC = () => {
         component={QuizHomeScreen}
         options={{
           tabBarLabel: 'Quiz',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'school' : 'school-outline'}
-              size={size}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="award" size={size} color={color} />
           ),
         }}
       />
@@ -70,12 +58,8 @@ export const TabNavigator: React.FC = () => {
         component={FavouritesScreen}
         options={{
           tabBarLabel: 'Favourites',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'bookmark' : 'bookmark-outline'}
-              size={size}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="bookmark" size={size} color={color} />
           ),
         }}
       />

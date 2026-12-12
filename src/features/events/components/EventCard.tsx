@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { AstronomyEvent } from '../types/events.types';
 
@@ -12,18 +12,18 @@ interface EventCardProps {
   onPress: (eventId: string) => void;
 }
 
-const getIoniconName = (iconName: string): keyof typeof Ionicons.glyphMap => {
+const getFeatherIconName = (iconName: string): keyof typeof Feather.glyphMap => {
   switch (iconName) {
     case 'moon':
       return 'moon';
     case 'sunny':
-      return 'sunny';
+      return 'sun';
     case 'planet':
-      return 'planet';
+      return 'globe';
     case 'ellipse-outline':
-      return 'ellipse-outline';
+      return 'disc';
     default:
-      return 'sparkles';
+      return 'star';
   }
 };
 
@@ -49,7 +49,7 @@ export const EventCard: React.FC<EventCardProps> = ({
             { borderColor: event.accentColor, backgroundColor: 'rgba(255,255,255,0.04)' },
           ]}
         >
-          <Ionicons name={getIoniconName(event.iconName)} size={20} color={event.accentColor} />
+          <Feather name={getFeatherIconName(event.iconName)} size={20} color={event.accentColor} />
         </View>
 
         <View style={styles.headerMeta}>
@@ -80,9 +80,9 @@ export const EventCard: React.FC<EventCardProps> = ({
 
         <View style={styles.statusIcons}>
           {hasReminder && (
-            <Ionicons name="notifications" size={16} color={colors.success} />
+            <Feather name="bell" size={16} color={colors.success} />
           )}
-          {isSaved && <Ionicons name="bookmark" size={16} color="#FBBF24" />}
+          {isSaved && <Feather name="bookmark" size={16} color="#FBBF24" />}
         </View>
       </View>
 

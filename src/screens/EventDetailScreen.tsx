@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -133,7 +133,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
           <Text style={styles.errorIcon}>📅</Text>
           <Text style={styles.errorTitle}>Event Not Found</Text>
           <Text style={styles.errorSubtitle}>
-            No astronomical event matched identifier "{eventId}".
+            No astronomical event matched identifier &ldquo;{eventId}&rdquo;.
           </Text>
           <TouchableOpacity
             style={styles.returnButton}
@@ -166,7 +166,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
             accessibilityRole="button"
             accessibilityLabel="Back to Astronomy Events"
           >
-            <Ionicons name="arrow-back" size={16} color={colors.primary} />
+            <Feather name="arrow-left" size={16} color={colors.primary} />
             <Text style={styles.backButtonText}>Events</Text>
           </TouchableOpacity>
 
@@ -178,8 +178,8 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
             accessibilityLabel={isSaved ? 'Remove saved event' : 'Save event'}
             accessibilityState={{ selected: isSaved }}
           >
-            <Ionicons
-              name={isSaved ? 'bookmark' : 'bookmark-outline'}
+            <Feather
+              name="bookmark"
               size={17}
               color={isSaved ? '#FBBF24' : colors.primary}
             />
@@ -218,7 +218,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
           </Text>
           {activeReminder && (
             <View style={styles.reminderBadge}>
-              <Ionicons name="notifications" size={14} color={colors.success} />
+              <Feather name="bell" size={14} color={colors.success} />
               <Text style={styles.reminderBadgeText}>
                 Reminder set for {new Date(activeReminder.scheduledForIso).toLocaleDateString()}
               </Text>
@@ -230,8 +230,8 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
         {/* Optional Local Reminder Card */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons
-              name={activeReminder ? 'notifications' : 'notifications-outline'}
+            <Feather
+              name="bell"
               size={17}
               color={activeReminder ? colors.success : colors.primary}
             />
@@ -255,7 +255,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
                   accessibilityRole="button"
                   accessibilityLabel="Open Expo Go notification settings"
                 >
-                  <Ionicons name="settings-outline" size={15} color={colors.primary} />
+                  <Feather name="settings" size={15} color={colors.primary} />
                   <Text style={styles.openSettingsButtonText}>Open Expo Go Settings</Text>
                 </TouchableOpacity>
               )}
@@ -275,8 +275,8 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
               activeReminder ? `Cancel reminder for ${event.name}` : `Enable reminder for ${event.name}`
             }
           >
-            <Ionicons
-              name={activeReminder ? 'notifications-off-outline' : 'notifications-outline'}
+            <Feather
+              name={activeReminder ? 'bell-off' : 'bell'}
               size={17}
               color={activeReminder ? '#FCA5A5' : colors.background}
             />
@@ -298,7 +298,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
         {/* What Happens */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="planet-outline" size={17} color={colors.primary} />
+            <Feather name="globe" size={17} color={colors.primary} />
             <Text style={styles.sectionTitle}>What Happens During This Event</Text>
           </View>
           <Text style={styles.sectionBody}>{event.whatHappens}</Text>
@@ -307,7 +307,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
         {/* How to Observe */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="eye-outline" size={17} color={colors.accentCyan} />
+            <Feather name="eye" size={17} color={colors.accentCyan} />
             <Text style={styles.sectionTitle}>How to Observe</Text>
           </View>
           <Text style={styles.sectionBody}>{event.howToObserve}</Text>
@@ -316,13 +316,13 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
         {/* Visibility Information & Disclaimer */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="globe-outline" size={17} color={colors.accentPurple} />
+            <Feather name="compass" size={17} color={colors.accentPurple} />
             <Text style={styles.sectionTitle}>Visibility Information</Text>
           </View>
           <Text style={styles.sectionBody}>{event.visibilityInfo}</Text>
           {!event.isSriLankaVisibilityVerified && (
             <View style={styles.disclaimerBox}>
-              <Ionicons name="information-circle-outline" size={16} color={colors.warning} />
+              <Feather name="info" size={16} color={colors.warning} />
               <Text style={styles.disclaimerText}>{GENERAL_VISIBILITY_NOTICE}</Text>
             </View>
           )}
@@ -331,7 +331,7 @@ export const EventDetailScreen: React.FC<MainStackScreenProps<'EventDetail'>> = 
         {/* Interesting Facts */}
         <View style={styles.factsCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="bulb-outline" size={17} color="#FBBF24" />
+            <Feather name="sun" size={17} color="#FBBF24" />
             <Text style={[styles.sectionTitle, { color: '#FCD34D' }]}>
               Interesting Astronomical Facts
             </Text>

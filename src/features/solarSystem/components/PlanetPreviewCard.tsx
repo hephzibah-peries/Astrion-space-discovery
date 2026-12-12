@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { CelestialBody } from '../types/solarSystem.types';
 import { formatOrderLabel } from '../utils/solarSystemUtils';
@@ -61,7 +61,7 @@ export const PlanetPreviewCard: React.FC<PlanetPreviewCardProps> = ({
         accessibilityLabel={`Open full scientific details for ${body.name}`}
       >
         <Text style={styles.exploreButtonText}>Explore {body.name} Details</Text>
-        <Ionicons name="arrow-forward" size={17} color={colors.background} />
+        <Feather name="arrow-right" size={17} color={colors.background} />
       </TouchableOpacity>
     </View>
   );

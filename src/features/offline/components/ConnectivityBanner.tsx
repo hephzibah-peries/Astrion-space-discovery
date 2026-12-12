@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { useNetworkStatus } from '../context/NetworkContext';
 
@@ -37,7 +37,7 @@ export const ConnectivityBanner: React.FC<ConnectivityBannerProps> = ({
     return (
       <View style={[styles.banner, styles.onlineBanner]} accessibilityRole="alert">
         <View style={styles.leftRow}>
-          <Ionicons name="cloud-done-outline" size={18} color={colors.success} />
+          <Feather name="wifi" size={18} color={colors.success} />
           <View style={styles.textGroup}>
             <Text style={[styles.title, styles.onlineText]}>Back Online</Text>
             <Text style={styles.subtitle}>
@@ -62,8 +62,8 @@ export const ConnectivityBanner: React.FC<ConnectivityBannerProps> = ({
       accessibilityRole="alert"
     >
       <View style={styles.leftRow}>
-        <Ionicons
-          name={isOffline ? 'cloud-offline-outline' : 'information-circle-outline'}
+        <Feather
+          name={isOffline ? 'wifi-off' : 'info'}
           size={18}
           color={colors.warning}
         />

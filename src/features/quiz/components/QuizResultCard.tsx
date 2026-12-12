@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { QuizResultSummary } from '../types/quiz.types';
 
@@ -28,7 +28,7 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({ result }) => {
       </View>
 
       <View style={styles.rankBadge}>
-        <Ionicons name="trophy-outline" size={14} color="#FBBF24" />
+        <Feather name="award" size={14} color="#FBBF24" />
         <Text style={styles.rankText}>{result.performanceTitle}</Text>
       </View>
 

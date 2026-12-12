@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -50,7 +50,7 @@ export const PlanetDetailScreen: React.FC<MainStackScreenProps<'PlanetDetail'>> 
             accessibilityRole="button"
             accessibilityLabel="Return to Solar System overview"
           >
-            <Ionicons name="arrow-back" size={16} color={colors.primary} />
+            <Feather name="arrow-left" size={16} color={colors.primary} />
             <Text style={styles.backButtonText}>Solar System</Text>
           </TouchableOpacity>
 
@@ -75,8 +75,8 @@ export const PlanetDetailScreen: React.FC<MainStackScreenProps<'PlanetDetail'>> 
                 : 'No previous celestial body'
             }
           >
-            <Ionicons
-              name="chevron-back"
+            <Feather
+              name="chevron-left"
               size={16}
               color={adjacent.previous ? colors.primary : colors.textMuted}
             />
@@ -104,8 +104,8 @@ export const PlanetDetailScreen: React.FC<MainStackScreenProps<'PlanetDetail'>> 
             <Text style={[styles.pagerText, !adjacent.next && styles.pagerTextDisabled]}>
               {adjacent.next ? adjacent.next.name : 'End'}
             </Text>
-            <Ionicons
-              name="chevron-forward"
+            <Feather
+              name="chevron-right"
               size={16}
               color={adjacent.next ? colors.primary : colors.textMuted}
             />
@@ -169,7 +169,7 @@ export const PlanetDetailScreen: React.FC<MainStackScreenProps<'PlanetDetail'>> 
         {/* Known Moons Card with Dynamic Count Disclaimer */}
         <View style={styles.infoCard}>
           <View style={styles.cardTitleRow}>
-            <Ionicons name="moon-outline" size={17} color={colors.primary} />
+            <Feather name="moon" size={17} color={colors.primary} />
             <Text style={styles.cardTitle}>Known Moons</Text>
           </View>
           <Text style={styles.moonsCount}>{body.knownMoonsLabel}</Text>
@@ -179,7 +179,7 @@ export const PlanetDetailScreen: React.FC<MainStackScreenProps<'PlanetDetail'>> 
         {/* Surface & Atmospheric Characteristics */}
         <View style={styles.infoCard}>
           <View style={styles.cardTitleRow}>
-            <Ionicons name="layers-outline" size={17} color={colors.accentCyan} />
+            <Feather name="layers" size={17} color={colors.accentCyan} />
             <Text style={styles.cardTitle}>Surface & Atmospheric Characteristics</Text>
           </View>
           <Text style={styles.cardBody}>{body.surfaceAndAtmosphere}</Text>
@@ -188,7 +188,7 @@ export const PlanetDetailScreen: React.FC<MainStackScreenProps<'PlanetDetail'>> 
         {/* Dedicated "Did You Know?" Section */}
         <View style={styles.didYouKnowCard}>
           <View style={styles.cardTitleRow}>
-            <Ionicons name="bulb-outline" size={18} color="#FBBF24" />
+            <Feather name="sun" size={18} color="#FBBF24" />
             <Text style={styles.didYouKnowTitle}>Did You Know?</Text>
           </View>
           <View style={styles.factsList}>

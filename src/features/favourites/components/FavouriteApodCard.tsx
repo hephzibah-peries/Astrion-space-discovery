@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { FavouriteApodItem } from '../types/favourites.types';
 
@@ -49,7 +49,7 @@ export const FavouriteApodCard: React.FC<FavouriteApodCardProps> = ({
               <Text style={styles.datePillText}>{item.date}</Text>
             </View>
             <View style={styles.savedPill}>
-              <Ionicons name="star" size={11} color="#FBBF24" />
+              <Feather name="star" size={11} color="#FBBF24" />
               <Text style={styles.savedPillText}>SAVED</Text>
             </View>
           </View>
@@ -84,7 +84,7 @@ export const FavouriteApodCard: React.FC<FavouriteApodCardProps> = ({
           accessibilityRole="button"
           accessibilityLabel={`Remove ${item.title} from favourites`}
         >
-          <Ionicons name="trash-outline" size={15} color="#FCA5A5" />
+          <Feather name="trash-2" size={15} color="#FCA5A5" />
           <Text style={styles.removeText}>Remove</Text>
         </TouchableOpacity>
       </View>

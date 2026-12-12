@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { User } from '../../auth/types/auth.types';
 
@@ -42,7 +42,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
             accessibilityLabel="Log out of ASTRION"
             accessibilityHint="Prompts for confirmation before signing out of your account"
           >
-            <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
+            <Feather name="log-out" size={16} color="#FCA5A5" />
             <Text style={styles.logoutPillText}>
               {isLoggingOut ? 'Signing Out...' : 'Log Out'}
             </Text>

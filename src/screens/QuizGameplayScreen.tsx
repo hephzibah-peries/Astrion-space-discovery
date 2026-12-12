@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -93,7 +93,7 @@ export const QuizGameplayScreen: React.FC<MainStackScreenProps<'QuizGameplay'>> 
             accessibilityRole="button"
             accessibilityLabel="Exit quiz"
           >
-            <Ionicons name="close" size={16} color="#FCA5A5" />
+            <Feather name="x" size={16} color="#FCA5A5" />
             <Text style={styles.exitButtonText}>Exit Quiz</Text>
           </TouchableOpacity>
 
@@ -137,8 +137,8 @@ export const QuizGameplayScreen: React.FC<MainStackScreenProps<'QuizGameplay'>> 
             ]}
           >
             <View style={styles.feedbackHeader}>
-              <Ionicons
-                name={isSelectedCorrect ? 'checkmark-circle' : 'alert-circle'}
+              <Feather
+                name={isSelectedCorrect ? 'check-circle' : 'alert-circle'}
                 size={20}
                 color={isSelectedCorrect ? colors.success : colors.error}
               />

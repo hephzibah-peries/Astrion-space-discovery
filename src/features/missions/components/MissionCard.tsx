@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { MissionStatus, SpaceMission } from '../types/missions.types';
 
@@ -30,12 +30,9 @@ export const MissionCard: React.FC<MissionCardProps> = ({
   onPress,
   onToggleFavourite,
 }) => {
-  const [imageError, setImageError] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const statusColors = getStatusStyle(mission.status);
-
-  useEffect(() => {
-    setImageError(false);
-  }, [mission.imageUrl]);
+  const imageError = Boolean(mission.imageUrl && failedImageUrl === mission.imageUrl);
 
   return (
     <TouchableOpacity
@@ -51,7 +48,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
             source={{ uri: mission.imageUrl }}
             style={styles.image}
             resizeMode="cover"
-            onError={() => setImageError(true)}
+            onError={() => setFailedImageUrl(mission.imageUrl || null)}
           />
         ) : (
           <View style={styles.fallbackBox}>
@@ -86,10 +83,10 @@ export const MissionCard: React.FC<MissionCardProps> = ({
               }
               accessibilityState={{ selected: isFavourite }}
             >
-              <Ionicons
-                name={isFavourite ? 'star' : 'star-outline'}
+              <Feather
+                name="star"
                 size={20}
-                color={isFavourite ? '#FBBF24' : '#F8FAFC'}
+                color={isFavourite ? '#FBBF24' : '#94A3B8'}
               />
             </TouchableOpacity>
           )}
@@ -105,7 +102,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
         <Text style={styles.title}>{mission.name}</Text>
 
         <View style={styles.destinationRow}>
-          <Ionicons name="navigate-outline" size={14} color={colors.accentCyan} />
+          <Feather name="navigation" size={14} color={colors.accentCyan} />
           <Text style={styles.destinationText} numberOfLines={1}>
             {mission.destination}
           </Text>

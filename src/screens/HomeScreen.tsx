@@ -8,7 +8,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../features/auth/context/AuthContext';
 import { TabScreenProps } from '../navigation/navigation.types';
@@ -16,6 +16,7 @@ import { HomeHeader } from '../features/home/components/HomeHeader';
 import { ApodCard } from '../features/home/components/ApodCard';
 import { ApodLoadingState } from '../features/home/components/ApodLoadingState';
 import { ApodErrorState } from '../features/home/components/ApodErrorState';
+import { ApodEmptyState } from '../features/home/components/ApodEmptyState';
 import { DiscoverSpaceSection } from '../features/home/components/DiscoverSpaceSection';
 import { useNetworkStatus } from '../features/offline/context/NetworkContext';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -69,26 +70,7 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
 
   useEffect(() => {
     loadApod(false);
-    const handleDevResetSession = () => {
-    if (!__DEV__ || isLoggingOut) return;
-
-    Alert.alert(
-      'Dev: Reset Auth Session',
-      'Clear stored authentication tokens from SecureStore to test the Login flow? Your APOD cache, favourites, saved missions, and saved events will stay intact.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset Auth',
-          style: 'destructive',
-          onPress: async () => {
-            await logout();
-          },
-        },
-      ]
-    );
-  };
-
-  return () => {
+    return () => {
       activeRequestRef.current?.abort();
     };
   }, [loadApod]);
@@ -197,6 +179,10 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
           />
         )}
 
+        {!isLoading && !error && !data && (
+          <ApodEmptyState onRefresh={() => loadApod(true)} isOffline={isOffline} />
+        )}
+
         {data && (
           <ApodCard
             item={data}
@@ -223,7 +209,7 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
           accessibilityRole="button"
           accessibilityLabel="Log out of ASTRION"
         >
-          <Ionicons name="log-out-outline" size={18} color="#F87171" />
+          <Feather name="log-out" size={18} color="#F87171" />
           <Text style={styles.logoutText}>
             {isLoggingOut ? 'Signing Out...' : 'Log Out of ASTRION'}
           </Text>
@@ -238,7 +224,7 @@ export const HomeScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => 
             accessibilityRole="button"
             accessibilityLabel="Developer reset authentication session"
           >
-            <Ionicons name="refresh-outline" size={16} color={colors.textSecondary} />
+            <Feather name="refresh-cw" size={16} color={colors.textSecondary} />
             <Text style={styles.devResetText}>Dev: Reset Auth Session</Text>
           </TouchableOpacity>
         )}

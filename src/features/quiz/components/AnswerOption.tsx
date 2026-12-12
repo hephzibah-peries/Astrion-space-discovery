@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 
 interface AnswerOptionProps {
@@ -71,10 +71,10 @@ export const AnswerOption: React.FC<AnswerOptionProps> = ({
       </Text>
 
       {showAsCorrect && (
-        <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+        <Feather name="check-circle" size={20} color={colors.success} />
       )}
       {showAsIncorrect && (
-        <Ionicons name="close-circle" size={20} color={colors.error} />
+        <Feather name="x-circle" size={20} color={colors.error} />
       )}
     </TouchableOpacity>
   );

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { TabScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -38,7 +38,7 @@ export const SolarSystemScreen: React.FC<TabScreenProps<'SolarSystem'>> = ({ nav
       <View style={styles.header}>
         <View style={styles.badgeRow}>
           <View style={styles.offlineBadge}>
-            <Ionicons name="sparkles" size={11} color={colors.primary} />
+            <Feather name="star" size={11} color={colors.primary} />
             <Text style={styles.badgeText}>OFFLINE PLANETARY ATLAS</Text>
           </View>
         </View>
@@ -50,7 +50,7 @@ export const SolarSystemScreen: React.FC<TabScreenProps<'SolarSystem'>> = ({ nav
 
       {/* Explicit Not-to-Scale Scientific Disclaimer */}
       <View style={styles.scaleNotice}>
-        <Ionicons name="information-circle-outline" size={16} color={colors.accentCyan} />
+        <Feather name="info" size={16} color={colors.accentCyan} />
         <Text style={styles.scaleNoticeText}>{SOLAR_SYSTEM_SCALE_NOTE}</Text>
       </View>
 
@@ -92,8 +92,8 @@ export const SolarSystemScreen: React.FC<TabScreenProps<'SolarSystem'>> = ({ nav
           </View>
         </View>
 
-        <Ionicons
-          name="chevron-forward"
+        <Feather
+          name="chevron-right"
           size={18}
           color={isSelected ? colors.primary : colors.textMuted}
         />

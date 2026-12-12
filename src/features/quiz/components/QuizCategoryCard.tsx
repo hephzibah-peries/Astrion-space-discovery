@@ -1,13 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { QuizCategoryFilter } from '../types/quiz.types';
 
 interface QuizCategoryCardProps {
   category: QuizCategoryFilter;
   description: string;
-  iconName: keyof typeof Ionicons.glyphMap;
+  iconName: keyof typeof Feather.glyphMap;
   questionCount: number;
   isSelected: boolean;
   onSelect: (category: QuizCategoryFilter) => void;
@@ -31,7 +31,7 @@ export const QuizCategoryCard: React.FC<QuizCategoryCardProps> = ({
       accessibilityState={{ selected: isSelected }}
     >
       <View style={[styles.iconBox, isSelected && styles.iconBoxSelected]}>
-        <Ionicons
+        <Feather
           name={iconName}
           size={20}
           color={isSelected ? colors.primary : colors.textSecondary}

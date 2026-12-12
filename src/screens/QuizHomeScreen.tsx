@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { TabScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -16,40 +16,40 @@ import {
 import { QuizCategoryCard } from '../features/quiz/components/QuizCategoryCard';
 import { DifficultySelector } from '../features/quiz/components/DifficultySelector';
 
-const CATEGORY_METADATA: Array<{
+const CATEGORY_METADATA: {
   category: QuizCategoryFilter;
   description: string;
-  iconName: keyof typeof Ionicons.glyphMap;
-}> = [
+  iconName: keyof typeof Feather.glyphMap;
+}[] = [
   {
     category: 'All Categories',
     description: 'Mixed challenge across every space science domain',
-    iconName: 'sparkles-outline',
+    iconName: 'layers',
   },
   {
     category: 'Solar System',
     description: 'The Sun, Kuiper Belt, asteroid belt, and orbital structure',
-    iconName: 'sunny-outline',
+    iconName: 'sun',
   },
   {
     category: 'Planets',
     description: 'Terrestrial worlds, gas giants, ice giants, and major moons',
-    iconName: 'planet-outline',
+    iconName: 'globe',
   },
   {
     category: 'Space Exploration',
     description: 'Historic missions, rovers, telescopes, and deep-space probes',
-    iconName: 'rocket-outline',
+    iconName: 'navigation',
   },
   {
     category: 'Astronomy',
     description: 'Stars, galaxies, supernovae, black holes, and cosmology',
-    iconName: 'telescope-outline',
+    iconName: 'eye',
   },
   {
     category: 'General Space Science',
     description: 'Gravity, orbital mechanics, light, and astrophysics fundamentals',
-    iconName: 'school-outline',
+    iconName: 'book-open',
   },
 ];
 
@@ -84,7 +84,7 @@ export const QuizHomeScreen: React.FC<TabScreenProps<'Quiz'>> = ({ navigation })
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.badge}>
-            <Ionicons name="checkmark-circle-outline" size={12} color={colors.success} />
+            <Feather name="check-circle" size={12} color={colors.success} />
             <Text style={styles.badgeText}>100% OFFLINE KNOWLEDGE CHALLENGE</Text>
           </View>
           <Text style={styles.title}>Space Quiz</Text>
@@ -153,7 +153,7 @@ export const QuizHomeScreen: React.FC<TabScreenProps<'Quiz'>> = ({ navigation })
             accessibilityLabel={`Start Space Quiz with ${sessionQuestionCount} questions`}
           >
             <Text style={styles.startButtonText}>Start Quiz Mission</Text>
-            <Ionicons name="rocket" size={18} color={colors.background} />
+            <Feather name="play" size={18} color={colors.background} />
           </TouchableOpacity>
         </View>
       </ScrollView>

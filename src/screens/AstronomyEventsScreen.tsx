@@ -8,7 +8,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -106,7 +106,7 @@ export const AstronomyEventsScreen: React.FC<MainStackScreenProps<'AstronomyEven
           accessibilityRole="button"
           accessibilityLabel="Back to Discoveries"
         >
-          <Ionicons name="arrow-back" size={16} color={colors.primary} />
+          <Feather name="arrow-left" size={16} color={colors.primary} />
           <Text style={styles.backButtonText}>Back</Text>
         </TouchableOpacity>
 

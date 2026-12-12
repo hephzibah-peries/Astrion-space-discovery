@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { Feather } from '@expo/vector-icons';
+import { colors, radii, spacing, touchTargets } from '../../../theme';
 
 interface DemoCredentialsCardProps {
   onApplyCredentials: (identifier: string, password: string) => void;
@@ -12,11 +13,11 @@ export const DemoCredentialsCard: React.FC<DemoCredentialsCardProps> = ({
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
-        <Text style={styles.cardIcon}>🚀</Text>
+        <Feather name="terminal" size={16} color={colors.primary} />
         <Text style={styles.cardTitle}>DummyJSON Demo Credentials</Text>
       </View>
       <Text style={styles.cardDescription}>
-        Use official DummyJSON testing credentials to test authenticated state:
+        Use official DummyJSON testing credentials to test authenticated access:
       </Text>
 
       <View style={styles.credsBox}>
@@ -26,7 +27,9 @@ export const DemoCredentialsCard: React.FC<DemoCredentialsCardProps> = ({
         </View>
         <View style={styles.credRow}>
           <Text style={styles.credLabel}>Email:</Text>
-          <Text style={styles.credValue}>emily.johnson@x.dummyjson.com</Text>
+          <Text style={styles.credValue} numberOfLines={1}>
+            emily.johnson@x.dummyjson.com
+          </Text>
         </View>
         <View style={styles.credRow}>
           <Text style={styles.credLabel}>Password:</Text>
@@ -37,9 +40,12 @@ export const DemoCredentialsCard: React.FC<DemoCredentialsCardProps> = ({
       <TouchableOpacity
         style={styles.quickFillButton}
         onPress={() => onApplyCredentials('emilys', 'emilyspass')}
-        activeOpacity={0.7}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Quick fill DummyJSON demo credentials"
       >
-        <Text style={styles.quickFillText}>⚡ Quick Fill Demo Credentials</Text>
+        <Feather name="zap" size={14} color={colors.primary} />
+        <Text style={styles.quickFillText}>Quick Fill Demo Credentials</Text>
       </TouchableOpacity>
     </View>
   );
@@ -48,13 +54,13 @@ export const DemoCredentialsCard: React.FC<DemoCredentialsCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: 'rgba(21, 25, 38, 0.85)',
+    borderRadius: radii.lg,
+    padding: spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.2)',
-    marginTop: 20,
-    marginBottom: 12,
+    borderColor: 'rgba(129, 140, 248, 0.25)',
+    marginTop: spacing.xl,
+    marginBottom: spacing.md,
   },
   headerRow: {
     flexDirection: 'row',
@@ -62,11 +68,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     gap: 8,
   },
-  cardIcon: {
-    fontSize: 16,
-  },
   cardTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: colors.primary,
     letterSpacing: 0.3,
@@ -75,20 +78,21 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
     marginBottom: 10,
-    lineHeight: 16,
+    lineHeight: 17,
   },
   credsBox: {
-    backgroundColor: 'rgba(11, 14, 23, 0.7)',
+    backgroundColor: 'rgba(11, 14, 23, 0.78)',
     borderRadius: 10,
     padding: 10,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
+    gap: 3,
   },
   credRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 2,
+    gap: 8,
   },
   credLabel: {
     fontSize: 11,
@@ -96,22 +100,28 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   credValue: {
+    flexShrink: 1,
     fontSize: 11,
     color: colors.textPrimary,
     fontWeight: '600',
     fontFamily: 'monospace',
+    textAlign: 'right',
   },
   quickFillButton: {
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
-    paddingVertical: 8,
-    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    paddingVertical: 10,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(56, 189, 248, 0.3)',
+    minHeight: touchTargets.minHeight,
   },
   quickFillText: {
     color: colors.primary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

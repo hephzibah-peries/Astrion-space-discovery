@@ -1,6 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 
 interface FavouriteButtonProps {
@@ -36,10 +36,10 @@ export const FavouriteButton: React.FC<FavouriteButtonProps> = ({
         accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Save to favourites'}
         accessibilityState={{ selected: isFavourite }}
       >
-        <Ionicons
-          name={isFavourite ? 'star' : 'star-outline'}
+        <Feather
+          name="star"
           size={22}
-          color={isFavourite ? '#FBBF24' : '#F8FAFC'}
+          color={isFavourite ? '#FBBF24' : '#94A3B8'}
         />
       </TouchableOpacity>
     );
@@ -61,8 +61,8 @@ export const FavouriteButton: React.FC<FavouriteButtonProps> = ({
       accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Save to favourites'}
       accessibilityState={{ selected: isFavourite }}
     >
-      <Ionicons
-        name={isFavourite ? 'star' : 'star-outline'}
+      <Feather
+        name="star"
         size={compact ? 18 : 19}
         color={isFavourite ? '#FBBF24' : colors.primary}
       />

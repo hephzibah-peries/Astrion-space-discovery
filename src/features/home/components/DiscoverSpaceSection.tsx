@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { ApodItem } from '../types/apod.types';
 import { colors } from '../../../theme/colors';
 
@@ -36,7 +36,7 @@ export const DiscoverSpaceSection: React.FC<DiscoverSpaceSectionProps> = ({
               accessibilityLabel="Open Space Missions Explorer"
             >
               <View style={styles.moduleIconBox}>
-                <Ionicons name="rocket-outline" size={20} color={colors.primary} />
+                <Feather name="navigation" size={20} color={colors.primary} />
               </View>
               <Text style={styles.moduleTitle}>Space Missions</Text>
               <Text style={styles.moduleSubtitle}>Apollo, Artemis, JWST & more</Text>
@@ -53,7 +53,7 @@ export const DiscoverSpaceSection: React.FC<DiscoverSpaceSectionProps> = ({
               accessibilityLabel="Open Astronomy Events Calendar"
             >
               <View style={styles.moduleIconBox}>
-                <Ionicons name="calendar-outline" size={20} color={colors.accentPurple} />
+                <Feather name="calendar" size={20} color={colors.accentPurple} />
               </View>
               <Text style={styles.moduleTitle}>Astronomy Events</Text>
               <Text style={styles.moduleSubtitle}>Eclipses, showers & phases</Text>

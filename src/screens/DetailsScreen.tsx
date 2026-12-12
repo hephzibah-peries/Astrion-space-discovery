@@ -11,7 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { Feather } from '@expo/vector-icons';
+import { colors, radii, spacing, touchTargets } from '../theme';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { apodCache } from '../features/home/services/apodCache';
 import { ApodItem } from '../features/home/types/apod.types';
@@ -20,7 +21,7 @@ import { ConnectivityBanner } from '../features/offline/components/ConnectivityB
 import { useFavourites } from '../features/favourites/context/FavouritesContext';
 import { FavouriteButton } from '../features/favourites/components/FavouriteButton';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { hydrateApodCacheThunk } from '../store/slices/apodSlice';
+import { fetchApodThunk, hydrateApodCacheThunk } from '../store/slices/apodSlice';
 import { FALLBACK_IMAGE_URL } from '../features/home/services/nasaApi';
 
 // Legacy mock catalog for backward compatibility with Feature 003 sample IDs
@@ -67,23 +68,30 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
-  const normalizedDateId = itemId.startsWith('apod-') ? itemId.slice(5) : itemId;
+  const normalizedInputId = typeof itemId === 'string' ? itemId.trim() : '';
+  const normalizedDateId = normalizedInputId.startsWith('apod-')
+    ? normalizedInputId.slice(5)
+    : normalizedInputId;
   const reduxApod =
-    itemId === 'today' || itemId === 'apod-today'
+    normalizedInputId === 'today' || normalizedInputId === 'apod-today'
       ? latestApod || undefined
-      : catalogByDate[itemId] || catalogByDate[normalizedDateId];
+      : normalizedInputId
+        ? catalogByDate[normalizedInputId] || catalogByDate[normalizedDateId]
+        : undefined;
 
-  const [resolvedApod, setResolvedApod] = useState<ApodItem | undefined>(
-    () => reduxApod || apodCache.get(itemId)
-  );
+  const [resolvedApod, setResolvedApod] = useState<ApodItem | undefined>(undefined);
+  const [isRetryingLookup, setIsRetryingLookup] = useState(false);
 
-  const savedFavourite = getFavouriteById(itemId);
+  const savedFavourite = normalizedInputId ? getFavouriteById(normalizedInputId) : undefined;
+  const memoryApod = normalizedInputId ? apodCache.get(normalizedInputId) : undefined;
 
   useEffect(() => {
     let active = true;
-    const immediate = reduxApod || apodCache.get(itemId) || savedFavourite;
-    if (immediate) {
-      setResolvedApod(immediate);
+    if (!normalizedInputId) {
+      return;
+    }
+
+    if (reduxApod || memoryApod || savedFavourite) {
       return;
     }
 
@@ -95,7 +103,7 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
       .hydrateFromStorage()
       .then(() => {
         if (!active) return;
-        const hydrated = apodCache.get(itemId);
+        const hydrated = apodCache.get(normalizedInputId);
         if (hydrated) {
           setResolvedApod(hydrated);
         }
@@ -107,10 +115,34 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
     return () => {
       active = false;
     };
-  }, [dispatch, hasHydrated, itemId, reduxApod, savedFavourite]);
+  }, [dispatch, hasHydrated, memoryApod, normalizedInputId, reduxApod, savedFavourite]);
 
-  const cachedApod = reduxApod || resolvedApod || savedFavourite;
-  const legacyContent = LEGACY_CATALOG[itemId];
+  const matchedResolvedApod =
+    resolvedApod &&
+    (resolvedApod.date === normalizedInputId || `apod-${resolvedApod.date}` === normalizedInputId)
+      ? resolvedApod
+      : undefined;
+  const cachedApod = reduxApod || memoryApod || matchedResolvedApod || savedFavourite;
+  const legacyContent = normalizedInputId ? LEGACY_CATALOG[normalizedInputId] : undefined;
+  const isAvailableItem = Boolean(cachedApod || legacyContent);
+
+  const handleRetryLookup = async () => {
+    setIsRetryingLookup(true);
+    try {
+      await dispatch(hydrateApodCacheThunk());
+      if (!isOffline) {
+        await dispatch(fetchApodThunk({ forceRefresh: false, isOffline: false }));
+      }
+      if (normalizedInputId) {
+        const refreshed = apodCache.get(normalizedInputId);
+        if (refreshed) {
+          setResolvedApod(refreshed);
+        }
+      }
+    } finally {
+      setIsRetryingLookup(false);
+    }
+  };
 
   const isRealApod = !!cachedApod;
   const isVideo = cachedApod?.media_type === 'video';
@@ -152,8 +184,10 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <Text style={styles.backButtonIcon}>←</Text>
+            <Feather name="arrow-left" size={16} color={colors.primary} />
             <Text style={styles.backButtonText}>Back</Text>
           </TouchableOpacity>
 
@@ -168,10 +202,54 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
 
         {/* Telemetry ID Badge */}
         <View style={styles.idBadge}>
-          <Text style={styles.idBadgeText}>✦ ROUTE PARAMETER: {itemId}</Text>
+          <Text style={styles.idBadgeText}>✦ ROUTE PARAMETER: {normalizedInputId || 'missing'}</Text>
         </View>
 
-        {/* Hero Card */}
+        {!isAvailableItem ? (
+          <View style={styles.unavailableCard} accessibilityRole="alert">
+            <View style={styles.unavailableIconCircle}>
+              <Feather name="alert-circle" size={28} color={colors.warning} />
+            </View>
+            <Text style={styles.unavailableTitle}>Discovery Item Unavailable</Text>
+            <Text style={styles.unavailableMessage}>
+              {normalizedInputId
+                ? `No NASA APOD record or cached discovery matched ID "${normalizedInputId}". It may have expired or was not loaded while online.`
+                : 'No valid APOD item identifier was provided to load discovery details.'}
+            </Text>
+
+            {!isOffline && (
+              <TouchableOpacity
+                style={styles.retryLookupButton}
+                onPress={handleRetryLookup}
+                disabled={isRetryingLookup}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading APOD item"
+              >
+                {isRetryingLookup ? (
+                  <ActivityIndicator size="small" color={colors.background} />
+                ) : (
+                  <>
+                    <Feather name="refresh-cw" size={15} color={colors.background} />
+                    <Text style={styles.retryLookupText}>Refresh APOD Catalog</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={styles.returnButton}
+              onPress={() => navigation.goBack()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Return to Discoveries Feed"
+            >
+              <Text style={styles.returnButtonText}>Return to Discoveries Feed</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <>
+            {/* Hero Card */}
         <View style={styles.heroCard}>
           <Text style={styles.heroIcon}>{isRealApod ? '🔭' : '🪐'}</Text>
           <Text style={styles.title}>
@@ -285,9 +363,13 @@ export const DetailsScreen: React.FC<MainStackScreenProps<'Details'>> = ({
           style={styles.returnButton}
           onPress={() => navigation.goBack()}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Return to Discoveries Feed"
         >
           <Text style={styles.returnButtonText}>Return to Discoveries Feed</Text>
         </TouchableOpacity>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -312,22 +394,65 @@ const styles = StyleSheet.create({
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
     alignSelf: 'flex-start',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.sm,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  backButtonIcon: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: '700',
+    minHeight: touchTargets.minHeight,
   },
   backButtonText: {
     color: colors.primary,
     fontSize: 13,
     fontWeight: '600',
+  },
+  unavailableCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  unavailableIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.warningBg,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unavailableTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  unavailableMessage: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  retryLookupButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    width: '100%',
+    paddingVertical: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.accentCyan,
+    minHeight: touchTargets.recommendedHeight,
+  },
+  retryLookupText: {
+    color: colors.background,
+    fontSize: 14,
+    fontWeight: '800',
   },
   idBadge: {
     alignSelf: 'flex-start',

@@ -9,7 +9,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -92,7 +92,7 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
           accessibilityRole="button"
           accessibilityLabel="Back to Discoveries"
         >
-          <Ionicons name="arrow-back" size={16} color={colors.primary} />
+          <Feather name="arrow-left" size={16} color={colors.primary} />
           <Text style={styles.backButtonText}>Back</Text>
         </TouchableOpacity>
 
@@ -112,7 +112,7 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
 
       {/* Search Bar */}
       <View style={styles.searchBox}>
-        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+        <Feather name="search" size={18} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
           value={searchQuery}
@@ -130,7 +130,7 @@ export const MissionsExplorerScreen: React.FC<MainStackScreenProps<'MissionsExpl
             accessibilityRole="button"
             accessibilityLabel="Clear mission search"
           >
-            <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+            <Feather name="x-circle" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         )}
       </View>

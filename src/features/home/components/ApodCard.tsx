@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -26,18 +26,15 @@ export const ApodCard: React.FC<ApodCardProps> = ({
   isFavourite = false,
   onToggleFavourite,
 }) => {
-  const [imageLoading, setImageLoading] = useState(true);
-  const [imageError, setImageError] = useState(false);
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const [loadedUri, setLoadedUri] = useState<string | null>(null);
 
   const isVideo = item.media_type === 'video';
   const displayImageUri = isVideo
     ? item.thumbnail_url || item.hdurl || (item.url !== FALLBACK_IMAGE_URL ? item.url : undefined)
     : item.url;
-
-  useEffect(() => {
-    setImageError(false);
-    setImageLoading(Boolean(displayImageUri));
-  }, [displayImageUri]);
+  const imageError = Boolean(displayImageUri && failedUri === displayImageUri);
+  const imageLoading = Boolean(displayImageUri && !imageError && loadedUri !== displayImageUri);
 
   const handleOpenVideo = async () => {
     try {
@@ -60,7 +57,7 @@ export const ApodCard: React.FC<ApodCardProps> = ({
             <Text style={styles.videoIcon}>🎬</Text>
             <Text style={styles.videoTitle}>NASA Multimedia Transmission</Text>
             <Text style={styles.videoSubtitle}>
-              Today's celestial feature is an interactive video broadcast.
+              Today&apos;s celestial feature is an interactive video broadcast.
             </Text>
             <TouchableOpacity
               style={styles.watchButton}
@@ -77,11 +74,10 @@ export const ApodCard: React.FC<ApodCardProps> = ({
                 source={{ uri: displayImageUri }}
                 style={styles.image}
                 resizeMode="cover"
-                onLoadStart={() => setImageLoading(true)}
-                onLoadEnd={() => setImageLoading(false)}
+                onLoadEnd={() => setLoadedUri(displayImageUri)}
                 onError={() => {
-                  setImageLoading(false);
-                  setImageError(true);
+                  setFailedUri(displayImageUri);
+                  setLoadedUri(displayImageUri);
                 }}
               />
             ) : (

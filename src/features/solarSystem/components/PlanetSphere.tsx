@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import { CelestialBody } from '../types/solarSystem.types';
 
@@ -16,7 +16,7 @@ export const PlanetSphere: React.FC<PlanetSphereProps> = ({
   animate = false,
 }) => {
   const diameter = size ?? body.visual.illustrativeDiameterDp;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const [pulseAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (!animate && !isSelected) {

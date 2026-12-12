@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { MainStackScreenProps } from '../navigation/navigation.types';
 import { ConnectivityBanner } from '../features/offline/components/ConnectivityBanner';
@@ -28,14 +28,11 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
   const { isOffline } = useNetworkStatus();
   const dispatch = useAppDispatch();
   const favouriteIds = useAppSelector((state) => state.missions.favouriteIds);
-  const [imageError, setImageError] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
   const mission = useMemo(() => getMissionById(missionId), [missionId]);
   const isFavourite = mission ? favouriteIds.includes(mission.id) : false;
-
-  useEffect(() => {
-    setImageError(false);
-  }, [mission?.imageUrl]);
+  const imageError = Boolean(mission?.imageUrl && failedImageUrl === mission.imageUrl);
 
   const handleOpenOfficialLink = async () => {
     if (!mission) return;
@@ -63,7 +60,7 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
           <Text style={styles.errorIcon}>🛰️</Text>
           <Text style={styles.errorTitle}>Mission Not Found</Text>
           <Text style={styles.errorSubtitle}>
-            No space mission matched identifier "{missionId}".
+            No space mission matched identifier &ldquo;{missionId}&rdquo;.
           </Text>
           <TouchableOpacity
             style={styles.returnButton}
@@ -96,7 +93,7 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
             accessibilityRole="button"
             accessibilityLabel="Back to Space Missions"
           >
-            <Ionicons name="arrow-back" size={16} color={colors.primary} />
+            <Feather name="arrow-left" size={16} color={colors.primary} />
             <Text style={styles.backButtonText}>Space Missions</Text>
           </TouchableOpacity>
 
@@ -114,7 +111,7 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
               source={{ uri: mission.imageUrl }}
               style={styles.mediaImage}
               resizeMode="cover"
-              onError={() => setImageError(true)}
+              onError={() => setFailedImageUrl(mission.imageUrl || null)}
             />
           ) : (
             <View style={styles.mediaFallback}>
@@ -154,7 +151,7 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
         {/* Main Objectives */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="flag-outline" size={17} color={colors.primary} />
+            <Feather name="flag" size={17} color={colors.primary} />
             <Text style={styles.sectionTitle}>Main Objectives</Text>
           </View>
           {mission.objectives.map((objective) => (
@@ -168,7 +165,7 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
         {/* Important Discoveries & Achievements */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="sparkles-outline" size={17} color={colors.success} />
+            <Feather name="star" size={17} color={colors.success} />
             <Text style={styles.sectionTitle}>Discoveries & Achievements</Text>
           </View>
           {mission.discoveries.map((discovery) => (
@@ -182,7 +179,7 @@ export const MissionDetailScreen: React.FC<MainStackScreenProps<'MissionDetail'>
         {/* Interesting Facts */}
         <View style={styles.factsCard}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="bulb-outline" size={17} color="#FBBF24" />
+            <Feather name="sun" size={17} color="#FBBF24" />
             <Text style={[styles.sectionTitle, { color: '#FCD34D' }]}>
               Interesting Mission Facts
             </Text>

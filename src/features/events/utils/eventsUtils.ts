@@ -48,7 +48,7 @@ export const getEventById = (
  */
 export const getAvailableEventMonths = (
   events: AstronomyEvent[] = ASTRONOMY_EVENTS
-): Array<{ key: string; label: string }> => {
+): { key: string; label: string }[] => {
   const map = new Map<string, string>();
   for (const event of getAllAstronomyEvents(events)) {
     if (!map.has(event.monthKey)) {

@@ -85,7 +85,6 @@ function loadTsGraph(entryRelativePath, mocks = {}) {
 
 describe('NASA Missions Explorer Dataset, Filtering & Redux Persistence', () => {
   let mockStorage;
-  let missionsData;
   let missionsUtils;
   let missionsSliceMod;
 
@@ -97,7 +96,6 @@ describe('NASA Missions Explorer Dataset, Filtering & Redux Persistence', () => 
         default: mockStorage,
       },
     };
-    missionsData = loadTsGraph('src/features/missions/data/missionsData.ts', mocks);
     missionsUtils = loadTsGraph('src/features/missions/utils/missionsUtils.ts', mocks);
     missionsSliceMod = loadTsGraph('src/store/slices/missionsSlice.ts', mocks);
   });

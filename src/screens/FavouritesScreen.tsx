@@ -213,7 +213,7 @@ export const FavouritesScreen: React.FC<TabScreenProps<'Favourites'>> = ({ navig
           onPress={() => navigation.navigate('Home')}
           activeOpacity={0.8}
         >
-          <Text style={styles.browseButtonText}>Explore Today's Discovery  →</Text>
+          <Text style={styles.browseButtonText}>Explore Today&apos;s Discovery  →</Text>
         </TouchableOpacity>
       </View>
     );

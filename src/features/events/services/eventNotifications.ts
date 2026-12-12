@@ -93,6 +93,7 @@ export const ensureAstronomyNotificationChannel = async (): Promise<void> => {
 
   await Notifications.setNotificationChannelAsync(ASTRONOMY_REMINDER_CHANNEL_ID, {
     name: 'Astronomy Events',
+    // eslint-disable-next-line import/namespace
     importance: Notifications.AndroidImportance.DEFAULT,
   });
 };
